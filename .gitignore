@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Dataset and extracted runtime data
+/data/
+*.csv
+*.csv.gz
+*.json
+*.jsonl
+*.parquet
+*.arrow
+
+# Secrets
+.env
+*.pem
+
+# Docker/runtime
+pgdata/
+.metabase/
+
+# Reports generated locally
+report/*.pdf

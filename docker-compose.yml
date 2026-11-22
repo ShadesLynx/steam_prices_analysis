@@ -1,0 +1,56 @@
+name: steam-price-dw
+
+services:
+  postgres:
+    image: postgres:16.11
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-steam_dw}
+      POSTGRES_USER: ${POSTGRES_USER:-dw}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dw}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./sql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dw} -d ${POSTGRES_DB:-steam_dw}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  metabase:
+    image: metabase/metabase:v0.57.3
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase_app
+      MB_DB_PORT: 5432
+      MB_DB_USER: ${POSTGRES_USER:-dw}
+      MB_DB_PASS: ${POSTGRES_PASSWORD:-dw}
+      MB_DB_HOST: postgres
+    ports:
+      - "${METABASE_PORT:-3000}:3000"
+    volumes:
+      - metabase-data:/metabase-data
+
+  hop:
+    image: apache/hop:2.16.0
+    profiles: ["etl"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HOP_PROJECT_NAME: steam_dw
+      HOP_PROJECT_FOLDER: /project
+      HOP_PROJECT_CONFIG_FILE_NAME: /project/hop/project-config.json
+    volumes:
+      - ./:/project
+      - ./data:/data
+
+volumes:
+  pgdata:
+  metabase-data:
