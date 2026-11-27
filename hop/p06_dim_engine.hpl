@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>p06_dim_engine</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <description>dwh.dim_engine (licence type &gt; family &gt; engine)</description>
+    <extended_description/>
+    <pipeline_version/>
+    <pipeline_type>Normal</pipeline_type>
+    <parameters>
+    </parameters>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <created_user>-</created_user>
+    <created_date>2026/11/25 12:00:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/11/25 12:00:00.000</modified_date>
+  </info>
+  <notepads>
+    <notepad>
+      <note>DIMENSION ENGINE - from data/ref/engine_family.csv (several Wikidata labels -&gt; one engine, e.g. 'Unity 2018' -&gt; Unity).</note>
+      <xloc>80</xloc>
+      <yloc>16</yloc>
+      <width>900</width>
+      <heigth>60</heigth>
+      <fontname>Segoe UI</fontname>
+      <fontsize>9</fontsize>
+      <fontbold>N</fontbold>
+      <fontitalic>N</fontitalic>
+      <fontcolorred>14</fontcolorred>
+      <fontcolorgreen>58</fontcolorgreen>
+      <fontcolorblue>90</fontcolorblue>
+      <backgroundcolorred>201</backgroundcolorred>
+      <backgroundcolorgreen>232</backgroundcolorgreen>
+      <backgroundcolorblue>251</backgroundcolorblue>
+      <bordercolorred>14</bordercolorred>
+      <bordercolorgreen>58</bordercolorgreen>
+      <bordercolorblue>90</bordercolorblue>
+    </notepad>
+  </notepads>
+  <order>
+    <hop>
+      <from>Engines (reference file)</from>
+      <to>dwh.dim_engine</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Engines (reference file)</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>steam_dw</connection>
+    <sql>SELECT DISTINCT engine_name, engine_family, licence_type
+FROM stg.ref_engine
+WHERE engine_name &lt;&gt; '(Unknown)'</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>Y</variables_active>
+    <attributes/>
+    <GUI>
+      <xloc>80</xloc>
+      <yloc>160</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>dwh.dim_engine</name>
+    <type>InsertUpdate</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>steam_dw</connection>
+    <commit>5000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dwh</schema>
+      <table>dim_engine</table>
+      <key>
+        <name>engine_name</name>
+        <field>engine_name</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>engine_name</name>
+        <rename>engine_name</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>engine_family</name>
+        <rename>engine_family</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>licence_type</name>
+        <rename>licence_type</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <attributes/>
+    <GUI>
+      <xloc>280</xloc>
+      <yloc>160</yloc>
+    </GUI>
+  </transform>
+  <transform_error_handling>
+  </transform_error_handling>
+  <attributes/>
+</pipeline>

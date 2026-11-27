@@ -1,0 +1,29 @@
+{
+  "variables": [
+    {
+      "name": "PG_HOST",
+      "value": "127.0.0.1",
+      "description": "Hop GUI on the host -> Docker PostgreSQL"
+    },
+    {
+      "name": "PG_PORT",
+      "value": "5433",
+      "description": ""
+    },
+    {
+      "name": "PG_DB",
+      "value": "steam_dw",
+      "description": ""
+    },
+    {
+      "name": "PG_USER",
+      "value": "dw",
+      "description": ""
+    },
+    {
+      "name": "PG_PASSWORD",
+      "value": "dw_steam_2026",
+      "description": "local Docker password (= .env)"
+    }
+  ]
+}

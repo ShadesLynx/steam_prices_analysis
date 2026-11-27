@@ -1,0 +1,260 @@
+-- =====================================================================
+-- Steam price & discount data warehouse - full DDL
+--
+-- Idempotent (IF NOT EXISTS everywhere): Docker runs it on a fresh volume,
+-- and the Hop workflow wf_main runs it again at every execution.
+-- Any schema change goes here AND in the Hop pipelines AND in CLAUDE.md.
+--
+--   stg  : staging, truncated and reloaded by Hop at every run
+--   dwh  : star schema + ETL audit
+-- =====================================================================
+
+CREATE SCHEMA IF NOT EXISTS stg;
+CREATE SCHEMA IF NOT EXISTS dwh;
+
+-- =====================================================================
+-- STAGING
+-- =====================================================================
+
+-- One staging table per CSV file of data/staging (loaded by p01-p03, truncate + insert).
+
+-- data/staging/steam_games.csv : Steam catalogue, cleaned by p01.
+CREATE TABLE IF NOT EXISTS stg.steam_games (
+  app_id                integer      PRIMARY KEY,
+  game_name             text         NOT NULL,   -- '(Untitled)' when missing
+  release_date          date,
+  required_age          integer      NOT NULL,
+  owners_min            integer      NOT NULL,
+  owners_max            integer      NOT NULL,
+  price_usd             numeric(8,2) NOT NULL,   -- catalogue price on the snapshot day (DOLLARS)
+  primary_developer     text         NOT NULL,   -- '(Unknown)' when missing
+  primary_publisher     text         NOT NULL,   -- '(Unknown)' when missing
+  genres                text,                    -- 'Action|Indie'
+  reviews_positive      integer      NOT NULL,
+  reviews_negative      integer      NOT NULL
+);
+
+-- data/staging/itad_price_events.csv : ITAD price-change log (one row per change), values as the API
+-- returned them (timestamp with its offset, prices in CENTS) + the same instant typed in UTC.
+CREATE TABLE IF NOT EXISTS stg.itad_price_event (
+  app_id              integer NOT NULL,
+  event_ts_raw        text    NOT NULL,          -- e.g. '2017-02-25T06:45:36+01:00'
+  event_ts_utc        timestamptz NOT NULL,
+  shop_id             integer NOT NULL,          -- 61 = Steam
+  currency            text    NOT NULL,
+  price_amount_int    integer NOT NULL,          -- cents
+  regular_amount_int  integer NOT NULL,          -- cents
+  cut                 integer NOT NULL,          -- discount % given by ITAD
+  PRIMARY KEY (app_id, event_ts_raw)
+);
+
+-- Engines from Wikidata (P1733 Steam app id -> P408 software engine).
+CREATE TABLE IF NOT EXISTS stg.wikidata_game_engine (
+  app_id        integer NOT NULL,
+  engine_qid    text    NOT NULL,
+  engine_label  text    NOT NULL,
+  PRIMARY KEY (app_id, engine_qid)
+);
+
+-- Hand-made reference files (data/ref/*.csv, each row has a source_url).
+CREATE TABLE IF NOT EXISTS stg.ref_engine (
+  engine_label   text PRIMARY KEY,               -- label as returned by Wikidata
+  engine_name    text NOT NULL,                  -- normalised name
+  engine_family  text NOT NULL,
+  licence_type   text NOT NULL,                  -- In-house / Commercial / Open source / Freeware
+  priority       smallint NOT NULL,              -- 1 game engine, 2 middleware, 3 data error
+  note           text,
+  source_url     text
+);
+
+CREATE TABLE IF NOT EXISTS stg.ref_sale_event (
+  event_name   text NOT NULL,
+  event_type   text NOT NULL,
+  start_date   date NOT NULL,
+  end_date     date NOT NULL,                    -- EXCLUSIVE
+  source_url   text,
+  note         text,                             -- how the dates were obtained / verified
+  PRIMARY KEY (event_name, start_date)
+);
+
+CREATE TABLE IF NOT EXISTS stg.ref_publisher_segment (
+  publisher_name  text PRIMARY KEY,
+  segment         text NOT NULL,                 -- manual override of the proxy rule
+  reason          text
+);
+
+-- =====================================================================
+-- DIMENSIONS  (integer surrogate keys; key 0 = "Unknown" / "No event")
+-- =====================================================================
+
+-- Time. Hierarchies: day > month > quarter > year  and  day > ISO week.
+CREATE TABLE IF NOT EXISTS dwh.dim_date (
+  date_key      integer  PRIMARY KEY,            -- YYYYMMDD
+  full_date     date     UNIQUE,
+  day_of_month  smallint,
+  day_of_week   smallint,                        -- ISO: 1 = Monday
+  day_name      text,
+  is_weekend    boolean,
+  iso_week      smallint,
+  iso_year      smallint,
+  month_num     smallint,
+  month_name    text,
+  year_month    text,                            -- '2024-06'
+  quarter_num   smallint,
+  year_quarter  text,                            -- '2024-Q2'
+  year_num      smallint,
+  season        text                             -- Winter / Spring / Summer / Autumn (northern hemisphere)
+);
+
+-- Publisher with a market segment. The segment is a documented PROXY, not an official definition.
+CREATE TABLE IF NOT EXISTS dwh.dim_publisher (
+  publisher_key         integer GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  publisher_name        text    NOT NULL UNIQUE,
+  est_gross_usd         numeric(16,2),           -- sum over its catalogue of owners midpoint x price
+  segment               text    NOT NULL,        -- Indie / AA / AAA / Unknown
+  segment_rule_version  text    NOT NULL
+);
+
+-- Engine. Hierarchy: licence_type > engine_family > engine_name.
+CREATE TABLE IF NOT EXISTS dwh.dim_engine (
+  engine_key     integer GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  engine_name    text NOT NULL UNIQUE,
+  engine_family  text NOT NULL,
+  licence_type   text NOT NULL
+);
+
+-- Steam sale events. Hierarchy: event_type > event. end_date is exclusive.
+CREATE TABLE IF NOT EXISTS dwh.dim_sale_event (
+  sale_event_key  integer GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  event_name      text    NOT NULL,
+  event_type      text    NOT NULL,
+  start_date      date,
+  end_date        date,
+  duration_days   integer,
+  year_num        smallint,
+  UNIQUE (event_name, start_date)
+);
+
+-- Game (SCD type 1).
+CREATE TABLE IF NOT EXISTS dwh.dim_game (
+  game_key          integer GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  app_id            integer NOT NULL UNIQUE,     -- natural key (Steam)
+  game_name         text    NOT NULL,
+  release_date      date,
+  release_year      smallint,
+  required_age      integer,
+  owners_bracket    text,
+  launch_price_usd  numeric(8,2),                -- first regular price seen by ITAD
+  developer_name    text,
+  publisher_name    text,                        -- natural keys used by p09 to find
+  engine_name       text                         -- publisher_key / engine_key
+);
+
+-- Genres: many-to-many with the game, through a weighted bridge (weight = 1 / number of genres).
+CREATE TABLE IF NOT EXISTS dwh.dim_genre (
+  genre_key     integer GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  genre_name    text NOT NULL UNIQUE,
+  genre_family  text NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dwh.bridge_game_genre (
+  game_key   integer      NOT NULL REFERENCES dwh.dim_game(game_key),
+  genre_key  integer      NOT NULL REFERENCES dwh.dim_genre(genre_key),
+  weight     numeric(6,5) NOT NULL,
+  PRIMARY KEY (game_key, genre_key)
+);
+
+-- =====================================================================
+-- FACT
+-- Grain: one Steam game x one calendar day (UTC), Steam US store, price in effect at end of day.
+-- Prices and discount_pct are NON-additive over time (use AVG/MIN/MAX);
+-- is_discounted and is_price_change are additive (SUM = number of days).
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS dwh.fact_price_daily (
+  game_key             integer      NOT NULL REFERENCES dwh.dim_game(game_key),
+  date_key             integer      NOT NULL REFERENCES dwh.dim_date(date_key),
+  publisher_key        integer      NOT NULL REFERENCES dwh.dim_publisher(publisher_key),
+  engine_key           integer      NOT NULL REFERENCES dwh.dim_engine(engine_key),
+  sale_event_key       integer      NOT NULL REFERENCES dwh.dim_sale_event(sale_event_key),
+  regular_price_usd    numeric(8,2) NOT NULL,
+  final_price_usd      numeric(8,2) NOT NULL,
+  discount_pct         numeric(5,2) NOT NULL,
+  discount_amount_usd  numeric(8,2) NOT NULL,
+  is_discounted        smallint     NOT NULL,
+  is_price_change      smallint     NOT NULL,
+  days_since_release   integer,                   -- NULL if the release date is unknown
+  etl_loaded_at        timestamptz  NOT NULL DEFAULT now(),
+  PRIMARY KEY (game_key, date_key)
+);
+CREATE INDEX IF NOT EXISTS ix_fact_date       ON dwh.fact_price_daily (date_key);
+CREATE INDEX IF NOT EXISTS ix_fact_sale_event ON dwh.fact_price_daily (sale_event_key);
+CREATE INDEX IF NOT EXISTS ix_fact_publisher  ON dwh.fact_price_daily (publisher_key);
+CREATE INDEX IF NOT EXISTS ix_fact_engine     ON dwh.fact_price_daily (engine_key);
+
+-- =====================================================================
+-- UNKNOWN MEMBERS (key 0). Re-runnable.
+-- =====================================================================
+INSERT INTO dwh.dim_date (date_key, day_name, month_name, year_month, year_quarter, season)
+VALUES (0, 'Unknown', 'Unknown', 'Unknown', 'Unknown', 'Unknown') ON CONFLICT DO NOTHING;
+INSERT INTO dwh.dim_publisher (publisher_key, publisher_name, segment, segment_rule_version)
+VALUES (0, '(Unknown)', 'Unknown', '-') ON CONFLICT DO NOTHING;
+INSERT INTO dwh.dim_engine (engine_key, engine_name, engine_family, licence_type)
+VALUES (0, '(Unknown)', 'Unknown', 'Unknown') ON CONFLICT DO NOTHING;
+INSERT INTO dwh.dim_sale_event (sale_event_key, event_name, event_type)
+VALUES (0, 'No event', 'No event') ON CONFLICT DO NOTHING;
+INSERT INTO dwh.dim_game (game_key, app_id, game_name)
+VALUES (0, 0, '(Unknown)') ON CONFLICT DO NOTHING;
+INSERT INTO dwh.dim_genre (genre_key, genre_name, genre_family)
+VALUES (0, '(Unknown)', 'Unknown') ON CONFLICT DO NOTHING;
+
+-- =====================================================================
+-- ETL AUDIT: one row per control of each run; wf_main fails if a control fails.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS dwh.etl_audit (
+  audit_id    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  run_at      timestamptz NOT NULL DEFAULT now(),
+  check_name  text        NOT NULL,
+  value       bigint,
+  expected    text,
+  passed      boolean     NOT NULL
+);
+
+-- =====================================================================
+-- REPORTING VIEWS for Metabase (only pre-join the dimensions; the star schema is the storage model)
+-- =====================================================================
+
+-- Grain: one game x one day (same as the fact).
+CREATE OR REPLACE VIEW dwh.v_price_daily AS
+SELECT f.game_key, f.date_key,
+       d.full_date, d.year_num, d.quarter_num, d.year_quarter, d.month_num, d.year_month,
+       d.iso_week, d.season, d.is_weekend,
+       g.app_id, g.game_name, g.release_year, g.launch_price_usd,
+       p.publisher_name, p.segment,
+       e.engine_name, e.engine_family, e.licence_type,
+       s.event_name, s.event_type,
+       f.regular_price_usd, f.final_price_usd, f.discount_pct, f.discount_amount_usd,
+       f.is_discounted, f.is_price_change, f.days_since_release,
+       -- months since release, capped at 120 (10 years) for the price-decay curve
+       LEAST(f.days_since_release / 30, 120)                    AS months_since_release,
+       f.final_price_usd / NULLIF(g.launch_price_usd, 0)        AS price_vs_launch
+FROM dwh.fact_price_daily f
+JOIN dwh.dim_date       d ON d.date_key       = f.date_key
+JOIN dwh.dim_game       g ON g.game_key       = f.game_key
+JOIN dwh.dim_publisher  p ON p.publisher_key  = f.publisher_key
+JOIN dwh.dim_engine     e ON e.engine_key     = f.engine_key
+JOIN dwh.dim_sale_event s ON s.sale_event_key = f.sale_event_key;
+
+-- Grain: one game x one day x one genre, through the bridge.
+-- Use SUM(weight) / SUM(weight * measure) for exact totals (a game with 3 genres has weight 1/3 in each).
+CREATE OR REPLACE VIEW dwh.v_price_daily_genre AS
+SELECT f.game_key, f.date_key, d.full_date, d.year_num,
+       gn.genre_name, gn.genre_family, b.weight,
+       p.segment, e.licence_type, s.event_type,
+       f.final_price_usd, f.regular_price_usd, f.discount_pct, f.is_discounted
+FROM dwh.fact_price_daily f
+JOIN dwh.bridge_game_genre b  ON b.game_key = f.game_key
+JOIN dwh.dim_genre gn         ON gn.genre_key = b.genre_key
+JOIN dwh.dim_date d           ON d.date_key = f.date_key
+JOIN dwh.dim_publisher p      ON p.publisher_key = f.publisher_key
+JOIN dwh.dim_engine e         ON e.engine_key = f.engine_key
+JOIN dwh.dim_sale_event s     ON s.sale_event_key = f.sale_event_key;

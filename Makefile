@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help venv install test config up down ps logs data data-refresh clean-data
+.PHONY: help venv install test config up down ps logs data data-refresh extract etl dashboard benchmark clean-data
 
 help:
 	@echo "make venv          - create local Python environment"
@@ -11,6 +11,10 @@ help:
 	@echo "make ps/down/logs  - manage Docker services"
 	@echo "make data          - download and export the HF catalogue"
 	@echo "make data-refresh  - force-redownload the HF catalogue"
+	@echo "make extract       - catalogue CSV + ITAD history (needs ITAD_API_KEY) + Wikidata engines"
+	@echo "make etl HOP_HOME=... - run the Hop workflow"
+	@echo "make dashboard     - build the Metabase dashboard"
+	@echo "make benchmark     - MOLAP benchmark"
 	@echo "make clean-data    - delete local downloaded data"
 
 venv:
@@ -46,6 +50,20 @@ data:
 
 data-refresh:
 	.venv/bin/python collect/download_hf_catalogue.py --refresh
+
+extract: data
+	.venv/bin/python collect/export_flat_csv.py
+	.venv/bin/python collect/itad_collect.py --sample 1000
+	.venv/bin/python collect/wikidata_engines.py
+
+etl:
+	$(HOP_HOME)/hop-run.sh -j steam_dw -e local -r local -f $(CURDIR)/hop/wf_main.hwf
+
+dashboard:
+	.venv/bin/python dashboard/metabase_setup.py
+
+benchmark:
+	.venv/bin/python sql/molap/03_benchmark.py
 
 clean-data:
 	@python3 - <<'PY'

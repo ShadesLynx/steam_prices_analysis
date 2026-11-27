@@ -1,0 +1,86 @@
+engine_label,engine_name,engine_family,licence_type,priority,note,source_url
+Unity,Unity,Unity,Commercial,1,,https://www.wikidata.org/wiki/Q63966
+Unity 5,Unity,Unity,Commercial,1,version merged into Unity,https://www.wikidata.org/wiki/Q25932564
+Unity 2017,Unity,Unity,Commercial,1,version merged into Unity,https://www.wikidata.org/wiki/Q63226258
+Unity 2018,Unity,Unity,Commercial,1,version merged into Unity,https://www.wikidata.org/wiki/Q62716529
+Unity 2019,Unity,Unity,Commercial,1,version merged into Unity,https://www.wikidata.org/wiki/Q125506061
+Unreal Engine,Unreal Engine,Unreal Engine,Commercial,1,,https://www.wikidata.org/wiki/Q608276
+Unreal Engine 2,Unreal Engine 2,Unreal Engine,Commercial,1,,https://www.wikidata.org/wiki/Q13156650
+Unreal Engine 2.5,Unreal Engine 2,Unreal Engine,Commercial,1,merged into Unreal Engine 2,https://www.wikidata.org/wiki/Q65559773
+Unreal Engine 3,Unreal Engine 3,Unreal Engine,Commercial,1,,https://www.wikidata.org/wiki/Q13156651
+Unreal Engine 4,Unreal Engine 4,Unreal Engine,Commercial,1,,https://www.wikidata.org/wiki/Q13156652
+Unreal Engine 5,Unreal Engine 5,Unreal Engine,Commercial,1,,https://www.wikidata.org/wiki/Q94277753
+GameMaker,GameMaker,GameMaker,Commercial,1,,https://www.wikidata.org/wiki/Q243720
+Source,Source,Valve Source,Commercial,1,Valve engine also licensed to other studios,https://www.wikidata.org/wiki/Q643572
+GoldSrc,GoldSrc,Valve Source,Commercial,1,,https://www.wikidata.org/wiki/Q369990
+Microsoft XNA,Microsoft XNA,Microsoft XNA,Freeware,1,free framework rather than a full engine,https://www.wikidata.org/wiki/Q949728
+Frostbite,Frostbite,Frostbite,In-house,1,Electronic Arts,https://www.wikidata.org/wiki/Q124514
+Clickteam Fusion 2.5,Clickteam Fusion,Clickteam Fusion,Commercial,1,,https://www.wikidata.org/wiki/Q86074333
+CryEngine,CryEngine,CryEngine,Commercial,1,two Wikidata items share this label,https://www.wikidata.org/wiki/Q870033
+Diesel,Diesel,Diesel,In-house,1,Grin / Overkill,https://www.wikidata.org/wiki/Q4037333
+Ubisoft Anvil,Ubisoft Anvil,Ubisoft engines,In-house,1,Ubisoft,https://www.wikidata.org/wiki/Q282293
+UbiArt Framework,UbiArt Framework,Ubisoft engines,In-house,1,Ubisoft,https://www.wikidata.org/wiki/Q17640230
+Jade,Jade,Ubisoft engines,In-house,1,Ubisoft,https://www.wikidata.org/wiki/Q2377492
+Ren'Py,Ren'Py,Ren'Py,Open source,1,,https://www.wikidata.org/wiki/Q1196014
+Genome,Genome,Piranha Bytes engines,In-house,1,Piranha Bytes,https://www.wikidata.org/wiki/Q71848663
+ZenGin,ZenGin,Piranha Bytes engines,In-house,1,Piranha Bytes,https://www.wikidata.org/wiki/Q71850046
+Visionaire Studio,Visionaire Studio,Visionaire Studio,Commercial,1,,https://www.wikidata.org/wiki/Q2528330
+IW,IW engine,IW engine,In-house,1,Infinity Ward / Activision,https://www.wikidata.org/wiki/Q1775450
+LÖVE,LÖVE,LÖVE,Open source,1,,https://www.wikidata.org/wiki/Q3269846
+Construct,Construct,Construct,Commercial,1,,https://www.wikidata.org/wiki/Q5164395
+Chrome Engine,Chrome Engine,Chrome Engine,In-house,1,Techland,https://www.wikidata.org/wiki/Q2497805
+Adobe Flash,Adobe Flash,Adobe Flash,Commercial,1,,https://www.wikidata.org/wiki/Q165658
+Creation Engine,Creation Engine,Bethesda engines,In-house,1,Bethesda,https://www.wikidata.org/wiki/Q4036655
+Gamebryo,Gamebryo,Gamebryo,Commercial,1,,https://www.wikidata.org/wiki/Q1196211
+PhyreEngine,PhyreEngine,PhyreEngine,Freeware,1,Sony; free for registered developers - to verify,https://www.wikidata.org/wiki/Q834539
+SCUMM,SCUMM,SCUMM,In-house,1,LucasArts,https://www.wikidata.org/wiki/Q836102
+Rockstar Advanced Game Engine,RAGE,RAGE,In-house,1,Rockstar Games,https://www.wikidata.org/wiki/Q961461
+RenderWare,RenderWare,RenderWare,Commercial,1,,https://www.wikidata.org/wiki/Q1377750
+Quake engine,Quake engine,id Tech,Open source,1,source released under GPL,https://www.wikidata.org/wiki/Q181202
+id Tech 2,id Tech 2,id Tech,Open source,1,source released under GPL,https://www.wikidata.org/wiki/Q13231453
+id Tech 3,id Tech 3,id Tech,Open source,1,source released under GPL,https://www.wikidata.org/wiki/Q263952
+GZDoom,GZDoom,id Tech,Open source,1,Doom source port,https://www.wikidata.org/wiki/Q64223614
+TheEngine,TheEngine,TheEngine,In-house,1,to verify,https://www.wikidata.org/wiki/Q4050925
+Godot,Godot,Godot,Open source,1,,https://www.wikidata.org/wiki/Q16972633
+Asura,Asura,Asura,In-house,1,Rebellion,https://www.wikidata.org/wiki/Q4034501
+4A Engine,4A Engine,4A Engine,In-house,1,4A Games,https://www.wikidata.org/wiki/Q4031580
+GEM,GEM,GEM,In-house,1,to verify,https://www.wikidata.org/wiki/Q26729855
+Essence Engine,Essence Engine,Essence Engine,In-house,1,Relic,https://www.wikidata.org/wiki/Q4038228
+EGO,EGO,EGO,In-house,1,Codemasters,https://www.wikidata.org/wiki/Q1298367
+Dungeon Siege,Dungeon Siege engine,Dungeon Siege engine,In-house,1,Gas Powered Games - to verify,https://www.wikidata.org/wiki/Q866349
+Decima,Decima,Decima,In-house,1,Guerrilla Games,https://www.wikidata.org/wiki/Q27954518
+Development Studio,Development Studio,Development Studio,Commercial,1,to verify,https://www.wikidata.org/wiki/Q3539040
+Crystal Tools,Crystal Tools,Square Enix engines,In-house,1,Square Enix,https://www.wikidata.org/wiki/Q1142416
+Clausewitz Engine,Clausewitz Engine,Clausewitz Engine,In-house,1,Paradox,https://www.wikidata.org/wiki/Q13218581
+Bitsquid,Bitsquid,Bitsquid,Commercial,1,later Autodesk Stingray,https://www.wikidata.org/wiki/Q20313353
+KEX Engine,KEX Engine,KEX Engine,In-house,1,Nightdive Studios,https://www.wikidata.org/wiki/Q133164722
+Irrlicht Engine,Irrlicht Engine,Irrlicht Engine,Open source,1,,https://www.wikidata.org/wiki/Q1423300
+MT Framework,MT Framework,Capcom engines,In-house,1,Capcom,https://www.wikidata.org/wiki/Q2981818
+RE Engine,RE Engine,Capcom engines,In-house,1,Capcom,https://www.wikidata.org/wiki/Q30892050
+LithTech,LithTech,LithTech,Commercial,1,,https://www.wikidata.org/wiki/Q213136
+Serious Engine 4,Serious Engine,Serious Engine,In-house,1,Croteam,https://www.wikidata.org/wiki/Q25384428
+RPG Maker,RPG Maker,RPG Maker,Commercial,1,,https://www.wikidata.org/wiki/Q260080
+RPG Maker VX,RPG Maker,RPG Maker,Commercial,1,version merged into RPG Maker,https://www.wikidata.org/wiki/Q5241236
+RPG Maker VX Ace,RPG Maker,RPG Maker,Commercial,1,version merged into RPG Maker,https://www.wikidata.org/wiki/Q32953569
+Ogre,OGRE,OGRE,Open source,2,rendering engine,https://www.wikidata.org/wiki/Q256318
+Ogre3d,OGRE,OGRE,Open source,2,rendering engine,https://www.wikidata.org/wiki/Q1073498
+Northlight,Northlight,Northlight,In-house,1,Remedy,https://www.wikidata.org/wiki/Q65048469
+Geo-Mod,Geo-Mod,Geo-Mod,In-house,1,Volition,https://www.wikidata.org/wiki/Q3101005
+Heaps,Heaps,Heaps,Open source,1,,https://www.wikidata.org/wiki/Q110373086
+Telltale Tool,Telltale Tool,Telltale Tool,In-house,1,Telltale Games,https://www.wikidata.org/wiki/Q14947635
+Storm Engine,Storm Engine,Storm Engine,In-house,1,Akella; source released later - to verify,https://www.wikidata.org/wiki/Q21659538
+Storm3D,Storm3D,Storm3D,In-house,1,Frozenbyte,https://www.wikidata.org/wiki/Q114731401
+Unigine,Unigine,Unigine,Commercial,1,,https://www.wikidata.org/wiki/Q2564057
+Vision,Vision,Vision,Commercial,1,Trinigy / Havok Vision - to verify,https://www.wikidata.org/wiki/Q4040458
+Vicious Engine,Vicious Engine,Vicious Engine,Commercial,1,,https://www.wikidata.org/wiki/Q4052671
+Void Engine,Void Engine,Void Engine,In-house,1,Arkane,https://www.wikidata.org/wiki/Q56112282
+X-Ray Engine,X-Ray Engine,X-Ray Engine,In-house,1,GSC Game World,https://www.wikidata.org/wiki/Q1984445
+Zero,Zero,Zero,In-house,1,Pandemic Studios - to verify,https://www.wikidata.org/wiki/Q8069489
+jMonkeyEngine,jMonkeyEngine,jMonkeyEngine,Open source,1,,https://www.wikidata.org/wiki/Q285718
+proprietary engine,Proprietary (unnamed),Proprietary (unnamed),In-house,1,Wikidata only says 'proprietary engine',https://www.wikidata.org/wiki/Q122235656
+Havok,Havok,Middleware,Commercial,2,physics middleware - not a game engine,https://www.wikidata.org/wiki/Q616957
+Bullet,Bullet,Middleware,Open source,2,physics middleware - not a game engine,https://www.wikidata.org/wiki/Q1114626
+Box2D,Box2D,Middleware,Open source,2,physics middleware - not a game engine,https://www.wikidata.org/wiki/Q2579122
+SpeedTree,SpeedTree,Middleware,Commercial,2,vegetation middleware - not a game engine,https://www.wikidata.org/wiki/Q1470268
+Node.js,Node.js,Middleware,Open source,2,JavaScript runtime - not a game engine,https://www.wikidata.org/wiki/Q756100
+Worms Blast,(Unknown),Unknown,Unknown,3,Wikidata error: this is a game not an engine,https://www.wikidata.org/wiki/Q2655540

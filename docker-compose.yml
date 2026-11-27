@@ -37,19 +37,23 @@ services:
     volumes:
       - metabase-data:/metabase-data
 
+  # Optional: headless run of the Hop workflow in a container (same version as the local GUI).
+  #   docker compose --profile etl run --rm hop
   hop:
-    image: apache/hop:2.16.0
+    image: apache/hop:2.15.0
     profiles: ["etl"]
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       HOP_PROJECT_NAME: steam_dw
-      HOP_PROJECT_FOLDER: /project
-      HOP_PROJECT_CONFIG_FILE_NAME: /project/hop/project-config.json
+      HOP_PROJECT_FOLDER: /project/hop
+      HOP_ENVIRONMENT_NAME: docker
+      HOP_ENVIRONMENT_CONFIG_FILE_NAME_PATHS: /project/hop/env-docker.json
+      HOP_RUN_CONFIG: local
+      HOP_FILE_PATH: "$${PROJECT_HOME}/wf_main.hwf"
     volumes:
       - ./:/project
-      - ./data:/data
 
 volumes:
   pgdata:

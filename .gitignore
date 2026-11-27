@@ -3,14 +3,19 @@
 __pycache__/
 *.py[cod]
 
-# Dataset and extracted runtime data
-/data/
+# Dataset and extracted runtime data (raw API data is never committed)
+/data/*
 *.csv
+# ...except the small hand-made reference files (each row has a source_url)
+!/data/ref/
+!/data/ref/*.csv
 *.csv.gz
-*.json
 *.jsonl
 *.parquet
 *.arrow
+# Hop GUI local state
+hop/metadata/.*
+hop/**/audit/
 
 # Secrets
 .env

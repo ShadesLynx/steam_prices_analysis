@@ -79,6 +79,7 @@ def main() -> int:
     hf_api = HfApi()
     revision_info = hf_api.dataset_info(repo_id=DATASET_ID, revision=args.revision)
     resolved_revision = getattr(revision_info, "sha", args.revision)
+    last_modified = getattr(revision_info, "last_modified", None)
 
     download_mode = {"cache_dir": str(cache_dir)}
     if args.refresh:
@@ -102,6 +103,7 @@ def main() -> int:
         "dataset_id": DATASET_ID,
         "requested_revision": args.revision,
         "resolved_revision": resolved_revision,
+        "source_last_modified_utc": last_modified.isoformat() if last_modified else None,
         "license": LICENSE_ID,
         "downloaded_at_utc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
         "splits": profiles,

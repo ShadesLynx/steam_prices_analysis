@@ -1,0 +1,491 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>p07_dim_game_genre</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <description>dwh.dim_game and dwh.dim_genre</description>
+    <extended_description/>
+    <pipeline_version/>
+    <pipeline_type>Normal</pipeline_type>
+    <parameters>
+    </parameters>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <created_user>-</created_user>
+    <created_date>2026/11/25 12:00:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/11/25 12:00:00.000</modified_date>
+  </info>
+  <notepads>
+    <notepad>
+      <note>DIMENSIONS GAME and GENRE. Game: only the games that have an ITAD price history; ITAD prices are in CENTS -&gt; / 100.0. Genre: 'Action|Indie' split into rows, de-duplicated, hierarchy genre &gt; family.</note>
+      <xloc>80</xloc>
+      <yloc>16</yloc>
+      <width>900</width>
+      <heigth>60</heigth>
+      <fontname>Segoe UI</fontname>
+      <fontsize>9</fontsize>
+      <fontbold>N</fontbold>
+      <fontitalic>N</fontitalic>
+      <fontcolorred>14</fontcolorred>
+      <fontcolorgreen>58</fontcolorgreen>
+      <fontcolorblue>90</fontcolorblue>
+      <backgroundcolorred>201</backgroundcolorred>
+      <backgroundcolorgreen>232</backgroundcolorgreen>
+      <backgroundcolorblue>251</backgroundcolorblue>
+      <bordercolorred>14</bordercolorred>
+      <bordercolorgreen>58</bordercolorgreen>
+      <bordercolorblue>90</bordercolorblue>
+    </notepad>
+  </notepads>
+  <order>
+    <hop>
+      <from>Tracked games</from>
+      <to>Cents -&gt; dollars</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Cents -&gt; dollars</from>
+      <to>dwh.dim_game</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Genres of tracked games</from>
+      <to>One row per genre</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>One row per genre</from>
+      <to>Sort by genre</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Sort by genre</from>
+      <to>Remove duplicates</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Remove duplicates</from>
+      <to>genre -&gt; family</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>genre -&gt; family</from>
+      <to>dwh.dim_genre</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <transform>
+    <name>Tracked games</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>steam_dw</connection>
+    <sql>SELECT s.app_id, s.game_name, s.release_date,
+       extract(year FROM s.release_date)::int        AS release_year,
+       s.required_age,
+       s.owners_min || ' - ' || s.owners_max         AS owners_bracket,
+       s.primary_developer, s.primary_publisher,
+       lp.launch_cents,
+       COALESCE(en.engine_name, '(Unknown)')         AS engine_name
+FROM stg.steam_games s
+-- launch price = first regular price seen by ITAD (only tracked games have one)
+JOIN (SELECT DISTINCT ON (app_id) app_id, regular_amount_int AS launch_cents
+      FROM stg.itad_price_event ORDER BY app_id, event_ts_utc) lp ON lp.app_id = s.app_id
+-- engine = best Wikidata candidate: a real engine (priority 1) before middleware (2)
+LEFT JOIN (SELECT DISTINCT ON (w.app_id) w.app_id, r.engine_name
+           FROM stg.wikidata_game_engine w JOIN stg.ref_engine r ON r.engine_label = w.engine_label
+           ORDER BY w.app_id, r.priority, r.engine_name) en ON en.app_id = s.app_id</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>Y</variables_active>
+    <attributes/>
+    <GUI>
+      <xloc>80</xloc>
+      <yloc>160</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Cents -&gt; dollars</name>
+    <type>Janino</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <formula>
+      <field_name>launch_price_usd</field_name>
+      <formula_string>launch_cents / 100.0</formula_string>
+      <value_type>Number</value_type>
+      <value_length>-1</value_length>
+      <value_precision>-1</value_precision>
+      <replace_field/>
+    </formula>
+    <attributes/>
+    <GUI>
+      <xloc>280</xloc>
+      <yloc>160</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>dwh.dim_game</name>
+    <type>InsertUpdate</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>steam_dw</connection>
+    <commit>5000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dwh</schema>
+      <table>dim_game</table>
+      <key>
+        <name>app_id</name>
+        <field>app_id</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>app_id</name>
+        <rename>app_id</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>game_name</name>
+        <rename>game_name</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>release_date</name>
+        <rename>release_date</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>release_year</name>
+        <rename>release_year</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>required_age</name>
+        <rename>required_age</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>owners_bracket</name>
+        <rename>owners_bracket</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>launch_price_usd</name>
+        <rename>launch_price_usd</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>developer_name</name>
+        <rename>primary_developer</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>publisher_name</name>
+        <rename>primary_publisher</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>engine_name</name>
+        <rename>engine_name</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <attributes/>
+    <GUI>
+      <xloc>480</xloc>
+      <yloc>160</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Genres of tracked games</name>
+    <type>TableInput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>steam_dw</connection>
+    <sql>SELECT genres FROM stg.steam_games
+WHERE genres IS NOT NULL AND app_id IN (SELECT DISTINCT app_id FROM stg.itad_price_event)</sql>
+    <limit>0</limit>
+    <lookup/>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>Y</variables_active>
+    <attributes/>
+    <GUI>
+      <xloc>80</xloc>
+      <yloc>320</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>One row per genre</name>
+    <type>SplitFieldToRows3</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <delimiter>|</delimiter>
+    <rownum>N</rownum>
+    <delimiter_is_regex>N</delimiter_is_regex>
+    <newfield>genre_name</newfield>
+    <resetrownumber>Y</resetrownumber>
+    <rownum_field/>
+    <splitfield>genres</splitfield>
+    <attributes/>
+    <GUI>
+      <xloc>280</xloc>
+      <yloc>320</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Sort by genre</name>
+    <type>SortRows</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <directory>${java.io.tmpdir}</directory>
+    <prefix>srt</prefix>
+    <sort_size>1000000</sort_size>
+    <free_memory/>
+    <compress>N</compress>
+    <compress_variable/>
+    <unique_rows>N</unique_rows>
+    <fields>
+      <field>
+        <name>genre_name</name>
+        <ascending>Y</ascending>
+        <case_sensitive>Y</case_sensitive>
+        <collator_enabled>N</collator_enabled>
+        <collator_strength>0</collator_strength>
+        <presorted>N</presorted>
+      </field>
+    </fields>
+    <attributes/>
+    <GUI>
+      <xloc>480</xloc>
+      <yloc>320</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Remove duplicates</name>
+    <type>Unique</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <count_rows>N</count_rows>
+    <count_field/>
+    <reject_duplicate_row>N</reject_duplicate_row>
+    <error_description/>
+    <fields>
+      <field>
+        <name>genre_name</name>
+        <case_insensitive>N</case_insensitive>
+      </field>
+    </fields>
+    <attributes/>
+    <GUI>
+      <xloc>680</xloc>
+      <yloc>320</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>genre -&gt; family</name>
+    <type>ValueMapper</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <field_to_use>genre_name</field_to_use>
+    <target_field>genre_family</target_field>
+    <non_match_default>Gameplay</non_match_default>
+    <fields>
+      <field>
+        <source_value>Indie</source_value>
+        <target_value>Business model</target_value>
+      </field>
+      <field>
+        <source_value>Free To Play</source_value>
+        <target_value>Business model</target_value>
+      </field>
+      <field>
+        <source_value>Early Access</source_value>
+        <target_value>Business model</target_value>
+      </field>
+      <field>
+        <source_value>Episodic</source_value>
+        <target_value>Business model</target_value>
+      </field>
+      <field>
+        <source_value>Violent</source_value>
+        <target_value>Content descriptor</target_value>
+      </field>
+      <field>
+        <source_value>Gore</source_value>
+        <target_value>Content descriptor</target_value>
+      </field>
+      <field>
+        <source_value>Nudity</source_value>
+        <target_value>Content descriptor</target_value>
+      </field>
+      <field>
+        <source_value>Sexual Content</source_value>
+        <target_value>Content descriptor</target_value>
+      </field>
+      <field>
+        <source_value>Utilities</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Design &amp; Illustration</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Animation &amp; Modeling</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Video Production</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Audio Production</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Photo Editing</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Web Publishing</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Game Development</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Accounting</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Software Training</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Education</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Movie</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Documentary</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Short</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>Tutorial</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+      <field>
+        <source_value>360 Video</source_value>
+        <target_value>Software &amp; media</target_value>
+      </field>
+    </fields>
+    <attributes/>
+    <GUI>
+      <xloc>880</xloc>
+      <yloc>320</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>dwh.dim_genre</name>
+    <type>InsertUpdate</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>steam_dw</connection>
+    <commit>5000</commit>
+    <update_bypassed>N</update_bypassed>
+    <lookup>
+      <schema>dwh</schema>
+      <table>dim_genre</table>
+      <key>
+        <name>genre_name</name>
+        <field>genre_name</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>genre_name</name>
+        <rename>genre_name</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>genre_family</name>
+        <rename>genre_family</rename>
+        <update>Y</update>
+      </value>
+    </lookup>
+    <attributes/>
+    <GUI>
+      <xloc>1080</xloc>
+      <yloc>320</yloc>
+    </GUI>
+  </transform>
+  <transform_error_handling>
+  </transform_error_handling>
+  <attributes/>
+</pipeline>

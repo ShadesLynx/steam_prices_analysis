@@ -1,0 +1,25 @@
+{
+  "metadataBaseFolder": "${PROJECT_HOME}/metadata",
+  "unitTestsBasePath": "${PROJECT_HOME}",
+  "dataSetsCsvFolder": "${PROJECT_HOME}/datasets",
+  "enforcingExecutionInHome": true,
+  "config": {
+    "variables": [
+      {
+        "name": "DATA_DIR",
+        "value": "${PROJECT_HOME}/../data",
+        "description": "Local data folder"
+      },
+      {
+        "name": "SQL_DIR",
+        "value": "${PROJECT_HOME}/../sql",
+        "description": "SQL scripts"
+      },
+      {
+        "name": "FACT_END_DATE",
+        "value": "2026-11-24",
+        "description": "Last complete UTC day of the ITAD download (the fact stops here)"
+      }
+    ]
+  }
+}
