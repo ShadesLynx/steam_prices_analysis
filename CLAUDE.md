@@ -104,7 +104,8 @@ The one deliberate exception: the daily expansion in `p06` uses a SQL `generate_
 ## Commands
 ```bash
 cp .env.example .env                              # set POSTGRES_PASSWORD, ITAD_API_KEY
-docker compose up -d postgres metabase           # postgres on HOST port 5433 (5432 is used by the course TP), metabase :3000
+docker compose up -d postgres metabase cube      # postgres on HOST port 5433 (5432 is used by the course TP), metabase :3000,
+                                                  # cube (MOLAP) playground :4000, SQL API :15432
 docker compose exec postgres psql -U dw -d steam_dw    # SQL shell
 python collect/itad_collect.py --sample 50        # extraction pilot (then --sample 1000; resumable)
 python collect/wikidata_engines.py                # engines
@@ -154,6 +155,11 @@ Commit prefixes: `feat:`, `fix:`, `docs:`, `chore:`, `data:`, `sql:`. See `CONTR
 - [x] Metabase dashboard (13 cards): drill-down (Q1 date, Q4 licence > family), roll-up (Q1b pivot with sub-totals),
       slice/dice (4 dashboard filters). Built by `dashboard/metabase_setup.py`.
 - [x] MOLAP benchmark: x260 to x1,300 faster, cube values identical to the star schema (`docs/molap_benchmark.md`).
+- [x] **Cube Core** (2026-12-01): service `cube` (image `cubejs/cube:v1.8.30`), model `cube/model/cubes/price_daily.yml`,
+      rollup `monthly` stored in PostgreSQL schema `molap` (about 18k rows). Metabase DB "Steam DW - Cube (MOLAP)" (SQL API
+      :15432) + dashboard "MOLAP - answered by Cube pre-aggregates" (8 cards, Segment filter). Verified: every card
+      uses the rollup (Cube `usedPreAggregations`), values identical to the star. Pitfall: filter time with
+      `year_num` (rollup dimension); a raw `full_date >= ...` filter does NOT match the rollup and reads the fact.
 - [ ] Verify sale-event names and fill `source_url`; verify engine rows marked "to verify".
 - [ ] Open question: `days_since_release` is negative on 127,743 rows (331 games): the catalogue release date is
       the 1.0 / re-release date for Early Access and remastered games. Proposed fix (not applied, waiting for a

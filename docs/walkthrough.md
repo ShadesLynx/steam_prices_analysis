@@ -19,7 +19,7 @@ Metabase questions -> dashboard. This project follows the same order. The differ
 Open Docker Desktop, then in the project folder:
 
 ```powershell
-docker compose up -d postgres metabase
+docker compose up -d postgres metabase cube   # cube = MOLAP bonus (Cube Core)
 docker compose ps          # both must be "Up", postgres "(healthy)"
 ```
 
@@ -152,6 +152,17 @@ To make a question by hand as in the TP: *+ New > Question > Steam DW > V Price 
 "Average of Discount Pct" *by* "Event Type" -> *Visualize* -> *Save* -> add it to the dashboard.
 
 If the dashboard is ever lost: `.venv\Scripts\python dashboard\metabase_setup.py` rebuilds it.
+
+---
+
+## 4b. Bonus MOLAP: Cube Core
+
+- **Cube Playground** <http://localhost:4000>: pick measures (e.g. *% of game-days on sale*) and dimensions (e.g.
+  *Publisher segment*), run. The generated SQL reads the rollup table `molap.price_daily_monthly_...`.
+- **pgAdmin**: schema `molap` = the pre-aggregated table built by Cube (about 18k rows instead of 2.9M).
+- **Metabase**: dashboard **"MOLAP - answered by Cube pre-aggregates"** (<http://localhost:3000/dashboard/6>),
+  on the database "Steam DW - Cube (MOLAP)". Open a card to see its SQL with `MEASURE(...)`.
+- Explanations: [etl_and_dashboard.md](etl_and_dashboard.md#5-bonus-molap-with-cube-core).
 
 ---
 

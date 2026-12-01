@@ -85,6 +85,39 @@ def main():
         lines.append(f"| {name} | {t_r:.1f} | {t_m:.2f} | x{t_r / t_m:.0f} | {n_r} / {n_m} |")
         print(f"{name}: {t_r:.1f} ms -> {t_m:.2f} ms")
 
+    # ---- Cube Core (docker service "cube"): the same questions through its SQL API.
+    # Cube answers from its rollup table molap.price_daily_monthly (cube/model/cubes/price_daily.yml).
+    cube_queries = {
+        "A. % on sale and discount depth by year x segment":
+            "SELECT DATE_TRUNC('year', full_date), segment, MEASURE(share_on_sale), MEASURE(avg_discount_on_sale) "
+            "FROM price_daily GROUP BY 1, 2",
+        "B. Discount depth by sale-event type (roll-up of every other axis)":
+            "SELECT event_type, MEASURE(avg_discount_on_sale) FROM price_daily GROUP BY 1",
+        "C. % on sale per month (date hierarchy)":
+            "SELECT DATE_TRUNC('month', full_date), MEASURE(share_on_sale) FROM price_daily GROUP BY 1",
+    }
+    try:
+        cube = psycopg.connect(host="127.0.0.1", port=15432, dbname="cube", autocommit=True,
+                               user=os.getenv("CUBEJS_SQL_USER", "cube"),
+                               password=os.getenv("CUBEJS_SQL_PASSWORD", "cube"))
+        ccur = cube.cursor()
+        lines += ["", "## Cube Core (pre-aggregation `molap.price_daily_monthly`)", "",
+                  "Same questions sent to Cube's SQL API (port 15432). Cube reads its rollup table (about 18k rows) "
+                  "instead of the fact. The time includes Cube's own layer (SQL parsing, query planning, one more "
+                  "network hop), which is why it is slower than a direct materialized view but still much faster "
+                  "than the star schema.", "",
+                  "| Query | Cube SQL API (ms) | Rows |", "|---|---:|---:|"]
+        for name, q in cube_queries.items():
+            t_c, n_c = timed(ccur, q)
+            lines.append(f"| {name} | {t_c:.1f} | {n_c} |")
+            print(f"Cube {name}: {t_c:.1f} ms")
+        cur.execute("SELECT count(*), pg_size_pretty(sum(pg_total_relation_size(format('%I.%I', schemaname, tablename))))"
+                    " FROM pg_tables WHERE schemaname = 'molap'")
+        n_tables, size = cur.fetchone()
+        lines += ["", f"Cube rollup storage in PostgreSQL (schema `molap`): {n_tables} table(s), {size}."]
+    except psycopg.OperationalError as e:
+        lines += ["", f"(Cube SQL API not reachable, start it with `docker compose up -d cube`: {e})"]
+
     cur.execute("""SELECT c.relname, pg_size_pretty(pg_total_relation_size(c.oid)), pg_total_relation_size(c.oid),
                           (SELECT reltuples::bigint FROM pg_class WHERE oid = c.oid)
                    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

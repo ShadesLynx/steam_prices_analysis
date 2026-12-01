@@ -14,8 +14,8 @@ See [CLAUDE.md](CLAUDE.md) for the constraints, conventions and current status.
 | Star schema | `dwh.fact_price_daily` (game x UTC day) + `dim_date`, `dim_game`, `dim_publisher`, `dim_engine`, `dim_sale_event`, `dim_genre` + `bridge_game_genre` |
 | ETL | Hop project `hop/`: 6 short pipelines `p01`-`p06` reading CSV files (TP style), workflow `wf_main.hwf` |
 | Controls | `dwh.etl_audit` (the workflow fails if a control fails) |
-| BI | Metabase dashboard built by `dashboard/metabase_setup.py` |
-| Bonus MOLAP | materialized views with `CUBE` / `ROLLUP` (`sql/molap/`) |
+| BI | 2 Metabase dashboards built by `dashboard/metabase_setup.py` (star schema + MOLAP) |
+| Bonus MOLAP | **Cube Core** (Docker service `cube`, model in `cube/`): rollup pre-aggregates used by the MOLAP dashboard; plus PostgreSQL materialized views with `CUBE` / `ROLLUP` (`sql/molap/`) |
 
 ## Data sources and licences
 
@@ -36,7 +36,7 @@ Docker Desktop · Python 3.11+ · Apache Hop 2.15 client (Java 17+) · an ITAD A
 
 ```powershell
 copy .env.example .env                     # then set ITAD_API_KEY (never commit .env)
-docker compose up -d postgres metabase     # PostgreSQL on 127.0.0.1:5433, Metabase on :3000
+docker compose up -d postgres metabase cube   # PostgreSQL 127.0.0.1:5433, Metabase :3000, Cube Playground :4000
 
 # 1. extract (Python)
 python -m venv .venv

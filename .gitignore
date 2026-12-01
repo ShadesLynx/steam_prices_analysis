@@ -27,3 +27,6 @@ pgdata/
 
 # Reports generated locally
 report/*.pdf
+
+# Cube Store local data (Cube Core MOLAP bonus)
+cube/.cubestore/

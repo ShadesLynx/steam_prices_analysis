@@ -1,0 +1,118 @@
+# =====================================================================
+# BONUS - MOLAP with Cube Core
+#
+# The cube "price_daily" sits on the star schema (view dwh.v_price_daily = fact_price_daily joined to its
+# dimensions). It declares:
+#   - DIMENSIONS : the axes of analysis (date, segment, engine licence/family, sale event, season)
+#   - MEASURES   : additive ones (count, sums) + ratios computed FROM those sums
+#   - PRE-AGGREGATION "monthly": a rollup table, built once by Cube and stored in PostgreSQL
+#     (schema "molap"). Any query that only uses its dimensions / measures, at month level or
+#     coarser, is answered from this small table instead of the 2.9M-row fact = MOLAP.
+#
+# Rule: a rollup only stores ADDITIVE measures (counts, sums). Ratios (share on sale, average
+# discount) are recomputed from the sums, so they stay exact at any level (month, quarter, year).
+# =====================================================================
+cubes:
+  - name: price_daily
+    sql_table: dwh.v_price_daily
+    title: Daily Steam prices (fact_price_daily)
+
+    dimensions:
+      - name: pk
+        sql: "game_key || '-' || date_key"
+        type: string
+        primary_key: true
+        public: false
+      - name: full_date
+        sql: full_date
+        type: time
+        title: Date
+      # Filter on the year with this dimension (WHERE year_num >= 2014): a filter on a rollup
+      # dimension always uses the pre-aggregation, a raw date filter (full_date >= ...) does not.
+      - name: year_num
+        sql: year_num
+        type: number
+        title: Year
+      - name: segment
+        sql: segment
+        type: string
+        title: Publisher segment
+      - name: licence_type
+        sql: licence_type
+        type: string
+        title: Engine licence
+      - name: engine_family
+        sql: engine_family
+        type: string
+        title: Engine family
+      - name: event_type
+        sql: event_type
+        type: string
+        title: Sale-event type
+      - name: event_name
+        sql: event_name
+        type: string
+        title: Sale event
+      - name: season
+        sql: season
+        type: string
+
+    measures:
+      # --- additive measures (stored in the rollup)
+      - name: game_days
+        type: count
+        title: Game-days
+      - name: discounted_days
+        sql: is_discounted
+        type: sum
+      - name: price_changes
+        sql: is_price_change
+        type: sum
+      - name: sum_discount_pct
+        sql: discount_pct
+        type: sum
+      - name: sum_final_price
+        sql: final_price_usd
+        type: sum
+      - name: sum_regular_price
+        sql: regular_price_usd
+        type: sum
+      # --- ratios, recomputed from the sums (never stored as averages)
+      - name: share_on_sale
+        sql: "100.0 * {discounted_days} / NULLIF({game_days}, 0)"
+        type: number
+        title: "% of game-days on sale"
+      - name: avg_discount_on_sale
+        sql: "{sum_discount_pct} / NULLIF({discounted_days}, 0)"
+        type: number
+        title: "Avg discount % (on sale)"
+      - name: avg_final_price
+        sql: "{sum_final_price} / NULLIF({game_days}, 0)"
+        type: number
+        title: "Avg price paid (USD)"
+
+    pre_aggregations:
+      - name: monthly
+        type: rollup
+        external: false                 # stored in PostgreSQL (schema molap), visible in pgAdmin
+        measures:
+          - game_days
+          - discounted_days
+          - price_changes
+          - sum_discount_pct
+          - sum_final_price
+          - sum_regular_price
+        dimensions:
+          - year_num             # constant within a month: adds no rows to the rollup
+          - segment
+          - licence_type
+          - engine_family
+          - event_type
+          - event_name
+          - season
+        time_dimension: full_date
+        granularity: month
+        refresh_key:
+          # every 10 minutes Cube checks this value; if the ETL reloaded the fact, the rollup is rebuilt
+          every: 10 minute
+          sql: SELECT max(etl_loaded_at) FROM dwh.fact_price_daily

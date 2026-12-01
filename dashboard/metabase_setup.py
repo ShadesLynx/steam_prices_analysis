@@ -72,6 +72,15 @@ def setup_or_login() -> int:
     return db["id"]
 
 
+def get_or_create_db(name: str, details: dict) -> int:
+    dbs = api("GET", "/database")
+    dbs = dbs["data"] if isinstance(dbs, dict) else dbs
+    for db in dbs:
+        if db["name"] == name:
+            return db["id"]
+    return api("POST", "/database", json={"engine": "postgres", "name": name, "details": details})["id"]
+
+
 def wait_for_fields(db_id: int, tables: list[str]) -> dict:
     api("POST", f"/database/{db_id}/sync_schema")
     for _ in range(60):
@@ -235,6 +244,8 @@ def main() -> int:
                           "size_x": w, "size_y": h, "parameter_mappings": maps})
     api("PUT", f"/dashboard/{dash['id']}", json={"parameters": params, "dashcards": dashcards})
 
+    cards.update(build_molap_dashboard(coll_id))
+
     bad = []
     for key, c in cards.items():
         res = api("POST", f"/card/{c['id']}/query")
@@ -245,6 +256,88 @@ def main() -> int:
     print(f"Dashboard ready: {MB}/dashboard/{dash['id']}  ({len(cards)} cards, {len(bad)} failing)")
     print(f"Login: {ADMIN_EMAIL} / (MB_ADMIN_PASSWORD in .env)")
     return 1 if bad else 0
+
+
+# --------------------------------------------------------------- BONUS: MOLAP dashboard (Cube Core)
+CUBE_DB = "Steam DW - Cube (MOLAP)"
+MOLAP_DASHBOARD = "MOLAP - answered by Cube pre-aggregates"
+
+
+def build_molap_dashboard(coll_id: int) -> dict:
+    """Second dashboard. Its questions go to Cube's SQL API (not to PostgreSQL directly).
+    Cube answers them from the rollup table molap.price_daily_monthly (18k rows) instead of the
+    2.9M-row fact. MEASURE(x) asks Cube for a measure defined in cube/model/cubes/price_daily.yml."""
+    db_id = get_or_create_db(CUBE_DB, {
+        "host": "cube", "port": 15432, "dbname": "cube",
+        "user": os.getenv("CUBEJS_SQL_USER", "cube"), "password": os.getenv("CUBEJS_SQL_PASSWORD", "cube"),
+        "ssl": False})
+    meta = wait_for_fields(db_id, ["price_daily"])
+    seg_field = meta["price_daily"]["fields"]["segment"]
+
+    def native(name, sql, display, viz=None, with_segment=True):
+        tags = {}
+        if with_segment:      # optional "Segment" field filter: [[AND {{segment}}]] is removed when empty
+            tags = {"segment": {"id": "seg", "name": "segment", "display-name": "Segment",
+                                "type": "dimension", "dimension": ["field", seg_field, None],
+                                "widget-type": "string/="}}
+        return api("POST", "/card", json={
+            "name": name, "collection_id": coll_id, "display": display, "visualization_settings": viz or {},
+            "dataset_query": {"database": db_id, "type": "native",
+                              "native": {"query": sql, "template-tags": tags}}})
+
+    where = "WHERE 1 = 1 [[AND {{segment}}]]"
+    c = {
+        "m_kpi_share": native("MOLAP - % of game-days on sale",
+                              f"SELECT MEASURE(share_on_sale) AS pct_on_sale FROM price_daily {where}", "scalar",
+                              {"scalar.suffix": " %", "scalar.decimals": 1}),
+        "m_kpi_depth": native("MOLAP - Average discount when on sale",
+                              f"SELECT MEASURE(avg_discount_on_sale) AS avg_discount FROM price_daily {where}",
+                              "scalar", {"scalar.suffix": " %", "scalar.decimals": 1}),
+        "m_kpi_rows": native("MOLAP - Game-days summarised by the rollup",
+                             f"SELECT MEASURE(game_days) AS game_days FROM price_daily {where}", "scalar"),
+        "m_month": native("MOLAP - Share of games on sale per month",
+                          "SELECT DATE_TRUNC('month', full_date) AS month, MEASURE(share_on_sale) AS pct_on_sale\n"
+                          f"FROM price_daily {where} AND year_num >= 2014\nGROUP BY 1 ORDER BY 1", "line"),
+        "m_year_segment": native("MOLAP - Roll-up by year and segment",
+                                 "SELECT DATE_TRUNC('year', full_date) AS year, segment,\n"
+                                 "       MEASURE(share_on_sale) AS pct_on_sale, MEASURE(avg_discount_on_sale) AS avg_discount\n"
+                                 f"FROM price_daily {where} AND year_num >= 2014\nGROUP BY 1, 2 ORDER BY 1, 2",
+                                 "table"),
+        "m_event": native("MOLAP - Discount depth by sale-event type and year",
+                          "SELECT DATE_TRUNC('year', full_date) AS year, event_type,\n"
+                          "       MEASURE(avg_discount_on_sale) AS avg_discount\n"
+                          f"FROM price_daily {where} AND year_num >= 2014\nGROUP BY 1, 2 ORDER BY 1, 2", "bar"),
+        "m_licence": native("MOLAP - Discounts by engine licence and family",
+                            "SELECT licence_type, engine_family, MEASURE(share_on_sale) AS pct_on_sale,\n"
+                            "       MEASURE(avg_discount_on_sale) AS avg_discount, MEASURE(game_days) AS game_days\n"
+                            f"FROM price_daily {where}\nGROUP BY 1, 2 ORDER BY 1, 5 DESC", "table"),
+        "m_sales": native("MOLAP - The 15 deepest Steam sales",
+                          "SELECT event_name, MEASURE(avg_discount_on_sale) AS avg_discount,\n"
+                          "       MEASURE(share_on_sale) AS pct_on_sale\n"
+                          f"FROM price_daily {where} AND event_type <> 'No event'\nGROUP BY 1 ORDER BY 2 DESC LIMIT 15",
+                          "row"),
+    }
+    for item in api("GET", f"/collection/{coll_id}/items")["data"]:
+        if item["model"] == "dashboard" and item["name"] == MOLAP_DASHBOARD:
+            api("PUT", f"/dashboard/{item['id']}", json={"archived": True})
+    dash = api("POST", "/dashboard", json={
+        "name": MOLAP_DASHBOARD, "collection_id": coll_id,
+        "description": "Every card is sent to Cube Core (SQL API) and answered from the rollup "
+                       "molap.price_daily_monthly (pre-aggregate), not from the fact table."})
+    layout = [("m_kpi_rows", 0, 0, 8, 3), ("m_kpi_share", 0, 8, 8, 3), ("m_kpi_depth", 0, 16, 8, 3),
+              ("m_month", 3, 0, 24, 7),
+              ("m_year_segment", 10, 0, 12, 9), ("m_event", 10, 12, 12, 9),
+              ("m_licence", 19, 0, 12, 9), ("m_sales", 19, 12, 12, 9)]
+    dashcards = [{"id": -(i + 1), "card_id": c[k]["id"], "row": r, "col": col, "size_x": w, "size_y": h,
+                  "parameter_mappings": [{"parameter_id": "p_seg", "card_id": c[k]["id"],
+                                          "target": ["dimension", ["template-tag", "segment"]]}]}
+                 for i, (k, r, col, w, h) in enumerate(layout)]
+    api("PUT", f"/dashboard/{dash['id']}", json={
+        "parameters": [{"id": "p_seg", "name": "Segment", "slug": "segment", "type": "string/=",
+                        "sectionId": "string"}],
+        "dashcards": dashcards})
+    print(f"MOLAP dashboard: {MB}/dashboard/{dash['id']}")
+    return c
 
 
 if __name__ == "__main__":

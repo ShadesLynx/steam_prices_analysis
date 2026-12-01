@@ -166,7 +166,7 @@ workflow twice gives exactly the same tables. A full run takes about **4.5 minut
 
 ## 3. The Metabase dashboard
 
-**"Steam prices and discounts (daily, Steam US)"**: <http://localhost:3000/dashboard/2>
+**"Steam prices and discounts (daily, Steam US)"**: <http://localhost:3000/dashboard/5>
 
 The questions read two **views** (`dwh.v_price_daily`, `dwh.v_price_daily_genre`), which join the fact to its
 dimensions so that Metabase can group by "segment", "season" and so on.
@@ -224,3 +224,73 @@ fact_price_daily:  game_key 1 | date_key 20180621 | publisher_key 140 | engine_k
 
 In words: **on 21 June 2018, first day of the Summer Sale, Counter-Strike: Condition Zero (Valve, AAA) went from
 $9.99 to $0.99 (−90%)**. On 5 July, the end of the sale, it is back at $9.99 with `sale_event_key = 0` (No event).
+
+---
+
+## 5. Bonus: MOLAP with Cube Core
+
+### What it is
+
+**Cube Core** (Docker service `cube`) is an OLAP server placed between the warehouse and Metabase:
+
+```
+fact_price_daily (2.9M rows) ──► Cube Core ──► rollup table molap.price_daily_monthly (18k rows) ──► Metabase
+                                  │                                                                  "MOLAP" dashboard
+                                  └─ cube definition: cube/model/cubes/price_daily.yml
+```
+
+The cube `price_daily` (file `cube/model/cubes/price_daily.yml`) declares:
+
+| Part | Content |
+|---|---|
+| **Dimensions** | date (`full_date`, with month / quarter / year), `year_num`, segment, engine licence, engine family, sale-event type, sale event, season |
+| **Additive measures** | game_days (count), discounted_days, price_changes, sum of discount %, sum of prices |
+| **Ratios** | share_on_sale = 100 × discounted_days / game_days ; avg_discount_on_sale = sum of discount % / discounted_days ; avg_final_price |
+| **Pre-aggregation** `monthly` | a **rollup**: the additive measures grouped by every dimension above, per month. Cube computes it once and stores it in PostgreSQL (schema **`molap`**, about 18,000 rows instead of 2,880,182) |
+
+When a question only uses these dimensions (at month level or coarser), Cube answers it **from the rollup** without reading
+the fact: that is MOLAP. The ratios are recomputed from the sums, so they stay exact at any level (we never store an
+average in a pre-aggregate).
+
+**Refresh**: every 10 minutes Cube checks `max(etl_loaded_at)` of the fact. If the Hop workflow has reloaded the
+fact, the rollup is rebuilt automatically.
+
+### The MOLAP dashboard
+
+**"MOLAP - answered by Cube pre-aggregates"**: <http://localhost:3000/dashboard/6>
+
+Metabase has a second database, **"Steam DW - Cube (MOLAP)"**, which is Cube's SQL interface (host `cube`, port
+15432). The questions are SQL with `MEASURE(...)`, a Cube function that asks for a measure of the cube:
+
+```sql
+SELECT DATE_TRUNC('year', full_date) AS year, segment,
+       MEASURE(share_on_sale) AS pct_on_sale, MEASURE(avg_discount_on_sale) AS avg_discount
+FROM price_daily
+WHERE year_num >= 2014
+GROUP BY 1, 2
+```
+
+| Card | Purpose |
+|---|---|
+| Game-days summarised by the rollup | proves the rollup covers the whole fact (2,880,182 game-days) |
+| % of game-days on sale / Average discount when on sale | same KPIs as the main dashboard, here from the pre-aggregate |
+| Share of games on sale per month | seasonality, from the rollup |
+| Roll-up by year and segment | **roll-up**: months aggregated to years, per segment |
+| Discount depth by sale-event type and year | are discounts deeper during the big sales? |
+| Discounts by engine licence and family | the engine hierarchy (licence > family) |
+| The 15 deepest Steam sales | which sale events had the biggest discounts |
+
+The dashboard has a **Segment** filter (slice). The numbers are **identical** to the main dashboard (checked:
+AA 20.97% on sale / 63.22% depth in both).
+
+**Tip**: to filter on time, use `year_num` (a dimension of the rollup), not `full_date >= '...'`. Cube does not match a
+raw date filter to the monthly rollup, so such a query would read the 2.9M-row fact again (we tested it).
+
+### How to show it works (oral)
+
+1. **Playground** <http://localhost:4000>: choose measures and dimensions, run. The query is marked as using the
+   pre-aggregation, and its *Generated SQL* reads `molap.price_daily_monthly_...`, not the fact.
+2. **pgAdmin**: schema `molap` contains the rollup table (`price_daily_monthly_...`, about 18k rows).
+3. **Timings** (`docs/molap_benchmark.md`): the same question takes about 460-1,450 ms on the fact, about 75-115 ms through
+   Cube, and about 1 ms on the PostgreSQL materialized views (`sql/molap/02_refresh.sql`, the other MOLAP option, no
+   extra server).

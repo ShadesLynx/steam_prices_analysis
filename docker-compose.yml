@@ -37,6 +37,36 @@ services:
     volumes:
       - metabase-data:/metabase-data
 
+  # BONUS - MOLAP layer: Cube Core (semantic layer + pre-aggregations).
+  # Reads the star schema, builds rollup tables (pre-aggregates) in PostgreSQL schema "molap",
+  # and answers queries from them.
+  #   Playground (explore the cube, see which pre-aggregation is used): http://127.0.0.1:4000
+  #   SQL API (Postgres protocol, used by Metabase):                    127.0.0.1:15432
+  cube:
+    image: cubejs/cube:v1.8.30
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      CUBEJS_DB_TYPE: postgres
+      CUBEJS_DB_HOST: postgres
+      CUBEJS_DB_PORT: 5432
+      CUBEJS_DB_NAME: ${POSTGRES_DB:-steam_dw}
+      CUBEJS_DB_USER: ${POSTGRES_USER:-dw}
+      CUBEJS_DB_PASS: ${POSTGRES_PASSWORD:-dw}
+      CUBEJS_DEV_MODE: "true"                       # enables the Playground on port 4000
+      CUBEJS_API_SECRET: ${CUBEJS_API_SECRET:-change-me-local-secret}
+      CUBEJS_PRE_AGGREGATIONS_SCHEMA: molap         # where the rollup tables are stored
+      CUBEJS_PG_SQL_PORT: 15432                     # SQL API (Metabase connects here)
+      CUBEJS_SQL_USER: ${CUBEJS_SQL_USER:-cube}
+      CUBEJS_SQL_PASSWORD: ${CUBEJS_SQL_PASSWORD:-cube}
+    ports:
+      - "4000:4000"
+      - "15432:15432"
+    volumes:
+      - ./cube:/cube/conf                           # the cube definition (cube/model/cubes/*.yml)
+
   # Optional: headless run of the Hop workflow in a container (same version as the local GUI).
   #   docker compose --profile etl run --rm hop
   hop:
