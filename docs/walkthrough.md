@@ -6,7 +6,7 @@ Metabase questions -> dashboard. This project follows the same order. The differ
 | TP | This project |
 |---|---|
 | The teacher gave CSV files (dims + fact) | We **extract** the data ourselves with Python (`collect/`), into `data/` |
-| Pipelines built in Hop GUI | Same: `hop/p01`...`p09` + workflow `wf_main.hwf`, opened in Hop GUI |
+| Pipelines built in Hop GUI | Same: `hop/p01`...`p06` + workflow `wf_main.hwf`, opened in Hop GUI |
 | PK/FK created in PostgreSQL | Same, written once in `sql/init/01_ddl.sql` (also run by the workflow) |
 | PostgreSQL + Metabase in Docker | Same (`docker-compose.yml`), PostgreSQL on port **5433** |
 | pgAdmin 4 to look at the tables | Same: pgAdmin 4 installed on the PC |
@@ -104,21 +104,18 @@ ORDER BY d.full_date;
    This is the **workflow**: a straight line, one action per pipeline. Right-click a pipeline action ->
    *Open referenced object* to open it.
 
-Each pipeline is a short chain, like in the TP (same transforms: CSV input, Sort rows, Table output,
-User defined Java expression, Database lookup):
+There are 6 pipelines, each made of short chains like in the TP (same transforms: CSV input, Sort rows,
+Table output, User defined Java expression, Database lookup). Step-by-step explanations are in
+[etl_and_dashboard.md](etl_and_dashboard.md).
 
-| Pipeline | Chain | Data quality shown |
+| Pipeline | Chains | Data quality shown |
 |---|---|---|
-| `p01_stg_games` | CSV input > Filter rows > Sort rows > Unique rows > If null > Table output | typing, missing key, **duplicates**, **missing values** |
-| `p02_stg_itad_events` | CSV input > Sort rows > Unique rows > Java expression > Table output | duplicates (190 removed), timestamp -> UTC |
-| `p03_stg_refs` | 4 x (CSV input > Table output), Wikidata with Sort + Unique rows | duplicates |
-| `p04_dim_date` | Table input (calendar 2005-2030) > Insert/Update | |
-| `p05_dim_publisher` | Table input > **Number range** (segment rule) > Java expression (override) > Insert/Update | |
-| `p06_dim_engine` | Table input > Insert/Update | |
-| `p07_dim_game_genre` | game: Table input > Java expression (**cents -> dollars**) > Insert/Update ; genre: Table input > Split field to rows > Sort > Unique > Value mapper > Insert/Update | duplicates |
-| `p07b_bridge_game_genre` | Table input > 2 x Database lookup > Table output | |
-| `p08_dim_sale_event` | Table input > Insert/Update | |
-| `p09_fact_price_daily` | Table input (one row per game per day) > **4 x Database lookup** (surrogate keys) > Java expression (measures) > Table output | unknown members -> key 0 |
+| `p01_staging` | 6 chains, one per CSV file. Games: CSV input > Filter rows > Sort rows > Unique rows > If null > Table output. Prices: CSV input > Sort > Unique > Java expression (UTC) > Table output | typing, missing key, **duplicates** (190 prices removed), **missing values**, time zones |
+| `p02_dim_date_engine_event` | 3 x (Table input > Insert/Update) | |
+| `p03_dim_publisher` | Table input > **Number range** (segment rule) > Java expression (override) > Insert/Update | |
+| `p04_dim_game_genre` | game: Table input > Java expression (**cents -> dollars**) > Insert/Update ; genre: Table input > Value mapper > Insert/Update | |
+| `p05_bridge_game_genre` | Table input > 2 x Database lookup > Table output | |
+| `p06_fact_price_daily` | Table input (one row per game per day) > **4 x Database lookup** (surrogate keys) > Java expression (measures) > Table output | unknown members -> key 0 |
 
 Dimensions use **Insert/Update** on their natural key (re-running never duplicates a member and keeps its
 surrogate key). Staging tables and the fact use **Table output with "Truncate table"** (emptied and reloaded).
@@ -127,7 +124,7 @@ surrogate key). Staging tables and the fact use **Table output with "Truncate ta
 This shows the rows at that point.
 
 **Run:** open `wf_main.hwf` -> *Run* (▶) -> run configuration `local`. The *Execution results* tab shows the
-read/written row counts of every transform. A full run takes about 5 minutes.
+read/written row counts of every transform. A full run takes about 4.5 minutes.
 
 > The `.hpl`/`.hwf` files were written by a script and tested with `hop-run`. Open each one once in Hop GUI and
 > **save it** (Ctrl+S) so Hop rewrites it in its own format.
@@ -171,6 +168,6 @@ If the dashboard is ever lost: `.venv\Scripts\python dashboard\metabase_setup.py
 
 Ideas for "modify it live" (the oral):
 - **add an attribute:** e.g. `dim_game.required_age` already exists; add `dim_date.is_month_end` = add the column
-  in `01_ddl.sql` + one line in the p04 Table input SQL + a mapping in the Insert/Update
-- **add a measure:** e.g. `price_vs_launch` (final / launch price) = one formula in the p09 Java expression + a fact column + a Table output mapping
-- **introduced bug to find:** replace `/ 100.0` by `/ 100` in p09 -> integer division, prices lose their cents (9.99 -> 9); remove it -> prices 100x too high
+  in `01_ddl.sql` + one line in the calendar Table input SQL of p02 + a mapping in the Insert/Update
+- **add a measure:** e.g. `price_vs_launch` (final / launch price) = one formula in the p06 Java expression + a fact column + a Table output mapping
+- **introduced bug to find:** replace `/ 100.0` by `/ 100` in p06 -> integer division, prices lose their cents (9.99 -> 9); remove it -> prices 100x too high

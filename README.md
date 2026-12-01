@@ -12,7 +12,7 @@ See [CLAUDE.md](CLAUDE.md) for the constraints, conventions and current status.
 | Extract (Python, no business rules) | `collect/` |
 | Staging | `stg.*`, truncated and reloaded by Hop |
 | Star schema | `dwh.fact_price_daily` (game x UTC day) + `dim_date`, `dim_game`, `dim_publisher`, `dim_engine`, `dim_sale_event`, `dim_genre` + `bridge_game_genre` |
-| ETL | Hop project `hop/`: short pipelines `p01`-`p09` reading CSV files (TP style), workflow `wf_main.hwf` |
+| ETL | Hop project `hop/`: 6 short pipelines `p01`-`p06` reading CSV files (TP style), workflow `wf_main.hwf` |
 | Controls | `dwh.etl_audit` (the workflow fails if a control fails) |
 | BI | Metabase dashboard built by `dashboard/metabase_setup.py` |
 | Bonus MOLAP | materialized views with `CUBE` / `ROLLUP` (`sql/molap/`) |
@@ -69,9 +69,9 @@ every run. To start from scratch: `docker compose down -v`.
 ```text
 collect/      Python extraction only (catalogue, ITAD, Wikidata, sale-calendar draft)
 data/ref/     small hand-made reference CSVs (committed)      data/raw, data/staging: git-ignored
-hop/          Hop project: p01..p09 pipelines, wf_main.hwf, connection (variables only), environments
+hop/          Hop project: p01..p06 pipelines, wf_main.hwf, connection (variables only), environments
 sql/init/     00_create_metabase_db.sql, 01_ddl.sql (tables, keys and the reporting views for Metabase)
 sql/molap/    pre-aggregated cube + benchmark
 dashboard/    Metabase setup script
-docs/         notes and results for the report
+docs/         etl_and_dashboard.md (what each pipeline / question does), walkthrough.md (how to view and test), benchmark
 ```

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <pipeline>
   <info>
-    <name>p07b_bridge_game_genre</name>
+    <name>p05_bridge_game_genre</name>
     <name_sync_with_filename>Y</name_sync_with_filename>
     <description>dwh.bridge_game_genre</description>
     <extended_description/>
@@ -19,7 +19,7 @@
   </info>
   <notepads>
     <notepad>
-      <note>BRIDGE game &lt;-&gt; genre (a game has several genres). The weight avoids counting a 3-genre game 3 times.</note>
+      <note>BRIDGE game &lt;-&gt; genre (a game has several genres). Same pattern as the fact: natural keys -&gt; surrogate keys with Database lookup. The weight avoids counting a 3-genre game 3 times.</note>
       <xloc>80</xloc>
       <yloc>16</yloc>
       <width>900</width>
@@ -81,7 +81,7 @@ FROM (SELECT DISTINCT s.app_id, gn.genre_name
     <attributes/>
     <GUI>
       <xloc>80</xloc>
-      <yloc>160</yloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -120,8 +120,8 @@ FROM (SELECT DISTINCT s.app_id, gn.genre_name
     </lookup>
     <attributes/>
     <GUI>
-      <xloc>280</xloc>
-      <yloc>160</yloc>
+      <xloc>288</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -160,8 +160,8 @@ FROM (SELECT DISTINCT s.app_id, gn.genre_name
     </lookup>
     <attributes/>
     <GUI>
-      <xloc>480</xloc>
-      <yloc>160</yloc>
+      <xloc>496</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -209,8 +209,8 @@ FROM (SELECT DISTINCT s.app_id, gn.genre_name
     <use_batch>Y</use_batch>
     <attributes/>
     <GUI>
-      <xloc>680</xloc>
-      <yloc>160</yloc>
+      <xloc>704</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform_error_handling>

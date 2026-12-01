@@ -6,9 +6,9 @@
   <extended_description/>
   <workflow_version/>
   <created_user>-</created_user>
-  <created_date>2026/11/25 12:00:00.000</created_date>
+  <created_date>2026/12/01 12:00:00.000</created_date>
   <modified_user>-</modified_user>
-  <modified_date>2026/11/25 12:00:00.000</modified_date>
+  <modified_date>2026/12/01 12:00:00.000</modified_date>
   <parameters>
   </parameters>
   <actions>
@@ -27,7 +27,7 @@
       <DayOfMonth>1</DayOfMonth>
       <parallel>N</parallel>
       <xloc>64</xloc>
-      <yloc>128</yloc>
+      <yloc>144</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -42,16 +42,16 @@
       <sendOneStatement>F</sendOneStatement>
       <connection>steam_dw</connection>
       <parallel>N</parallel>
-      <xloc>288</xloc>
-      <yloc>128</yloc>
+      <xloc>304</xloc>
+      <yloc>144</yloc>
       <attributes_hac/>
     </action>
     <action>
-      <name>p01_stg_games</name>
+      <name>p01_staging</name>
       <description/>
       <type>PIPELINE</type>
       <attributes/>
-      <filename>${PROJECT_HOME}/p01_stg_games.hpl</filename>
+      <filename>${PROJECT_HOME}/p01_staging.hpl</filename>
       <params_from_previous>N</params_from_previous>
       <exec_per_row>N</exec_per_row>
       <clear_rows>N</clear_rows>
@@ -71,16 +71,16 @@
         <pass_all_parameters>Y</pass_all_parameters>
       </parameters>
       <parallel>N</parallel>
-      <xloc>512</xloc>
-      <yloc>128</yloc>
+      <xloc>544</xloc>
+      <yloc>144</yloc>
       <attributes_hac/>
     </action>
     <action>
-      <name>p02_stg_itad_events</name>
+      <name>p02_dim_date_engine_event</name>
       <description/>
       <type>PIPELINE</type>
       <attributes/>
-      <filename>${PROJECT_HOME}/p02_stg_itad_events.hpl</filename>
+      <filename>${PROJECT_HOME}/p02_dim_date_engine_event.hpl</filename>
       <params_from_previous>N</params_from_previous>
       <exec_per_row>N</exec_per_row>
       <clear_rows>N</clear_rows>
@@ -100,16 +100,16 @@
         <pass_all_parameters>Y</pass_all_parameters>
       </parameters>
       <parallel>N</parallel>
-      <xloc>736</xloc>
-      <yloc>128</yloc>
+      <xloc>784</xloc>
+      <yloc>144</yloc>
       <attributes_hac/>
     </action>
     <action>
-      <name>p03_stg_refs</name>
+      <name>p03_dim_publisher</name>
       <description/>
       <type>PIPELINE</type>
       <attributes/>
-      <filename>${PROJECT_HOME}/p03_stg_refs.hpl</filename>
+      <filename>${PROJECT_HOME}/p03_dim_publisher.hpl</filename>
       <params_from_previous>N</params_from_previous>
       <exec_per_row>N</exec_per_row>
       <clear_rows>N</clear_rows>
@@ -129,36 +129,16 @@
         <pass_all_parameters>Y</pass_all_parameters>
       </parameters>
       <parallel>N</parallel>
-      <xloc>960</xloc>
-      <yloc>128</yloc>
+      <xloc>1024</xloc>
+      <yloc>144</yloc>
       <attributes_hac/>
     </action>
     <action>
-      <name>Staging row count OK?</name>
-      <description/>
-      <type>EVAL_TABLE_CONTENT</type>
-      <attributes/>
-      <connection>steam_dw</connection>
-      <schemaname>stg</schemaname>
-      <tablename>itad_price_event</tablename>
-      <success_condition>rows_count_greater</success_condition>
-      <limit>100000</limit>
-      <is_custom_sql>N</is_custom_sql>
-      <is_usevars>N</is_usevars>
-      <custom_sql></custom_sql>
-      <add_rows_result>N</add_rows_result>
-      <clear_result_rows>Y</clear_result_rows>
-      <parallel>N</parallel>
-      <xloc>960</xloc>
-      <yloc>272</yloc>
-      <attributes_hac/>
-    </action>
-    <action>
-      <name>p04_dim_date</name>
+      <name>p04_dim_game_genre</name>
       <description/>
       <type>PIPELINE</type>
       <attributes/>
-      <filename>${PROJECT_HOME}/p04_dim_date.hpl</filename>
+      <filename>${PROJECT_HOME}/p04_dim_game_genre.hpl</filename>
       <params_from_previous>N</params_from_previous>
       <exec_per_row>N</exec_per_row>
       <clear_rows>N</clear_rows>
@@ -178,16 +158,16 @@
         <pass_all_parameters>Y</pass_all_parameters>
       </parameters>
       <parallel>N</parallel>
-      <xloc>736</xloc>
-      <yloc>272</yloc>
+      <xloc>1024</xloc>
+      <yloc>304</yloc>
       <attributes_hac/>
     </action>
     <action>
-      <name>p05_dim_publisher</name>
+      <name>p05_bridge_game_genre</name>
       <description/>
       <type>PIPELINE</type>
       <attributes/>
-      <filename>${PROJECT_HOME}/p05_dim_publisher.hpl</filename>
+      <filename>${PROJECT_HOME}/p05_bridge_game_genre.hpl</filename>
       <params_from_previous>N</params_from_previous>
       <exec_per_row>N</exec_per_row>
       <clear_rows>N</clear_rows>
@@ -207,16 +187,16 @@
         <pass_all_parameters>Y</pass_all_parameters>
       </parameters>
       <parallel>N</parallel>
-      <xloc>512</xloc>
-      <yloc>272</yloc>
+      <xloc>784</xloc>
+      <yloc>304</yloc>
       <attributes_hac/>
     </action>
     <action>
-      <name>p06_dim_engine</name>
+      <name>p06_fact_price_daily</name>
       <description/>
       <type>PIPELINE</type>
       <attributes/>
-      <filename>${PROJECT_HOME}/p06_dim_engine.hpl</filename>
+      <filename>${PROJECT_HOME}/p06_fact_price_daily.hpl</filename>
       <params_from_previous>N</params_from_previous>
       <exec_per_row>N</exec_per_row>
       <clear_rows>N</clear_rows>
@@ -236,124 +216,8 @@
         <pass_all_parameters>Y</pass_all_parameters>
       </parameters>
       <parallel>N</parallel>
-      <xloc>288</xloc>
-      <yloc>272</yloc>
-      <attributes_hac/>
-    </action>
-    <action>
-      <name>p07_dim_game_genre</name>
-      <description/>
-      <type>PIPELINE</type>
-      <attributes/>
-      <filename>${PROJECT_HOME}/p07_dim_game_genre.hpl</filename>
-      <params_from_previous>N</params_from_previous>
-      <exec_per_row>N</exec_per_row>
-      <clear_rows>N</clear_rows>
-      <clear_files>N</clear_files>
-      <set_logfile>N</set_logfile>
-      <logfile/>
-      <logext/>
-      <add_date>N</add_date>
-      <add_time>N</add_time>
-      <loglevel>Basic</loglevel>
-      <set_append_logfile>N</set_append_logfile>
-      <wait_until_finished>Y</wait_until_finished>
-      <follow_abort_remote>N</follow_abort_remote>
-      <create_parent_folder>N</create_parent_folder>
-      <run_configuration>local</run_configuration>
-      <parameters>
-        <pass_all_parameters>Y</pass_all_parameters>
-      </parameters>
-      <parallel>N</parallel>
-      <xloc>64</xloc>
-      <yloc>272</yloc>
-      <attributes_hac/>
-    </action>
-    <action>
-      <name>p07b_bridge_game_genre</name>
-      <description/>
-      <type>PIPELINE</type>
-      <attributes/>
-      <filename>${PROJECT_HOME}/p07b_bridge_game_genre.hpl</filename>
-      <params_from_previous>N</params_from_previous>
-      <exec_per_row>N</exec_per_row>
-      <clear_rows>N</clear_rows>
-      <clear_files>N</clear_files>
-      <set_logfile>N</set_logfile>
-      <logfile/>
-      <logext/>
-      <add_date>N</add_date>
-      <add_time>N</add_time>
-      <loglevel>Basic</loglevel>
-      <set_append_logfile>N</set_append_logfile>
-      <wait_until_finished>Y</wait_until_finished>
-      <follow_abort_remote>N</follow_abort_remote>
-      <create_parent_folder>N</create_parent_folder>
-      <run_configuration>local</run_configuration>
-      <parameters>
-        <pass_all_parameters>Y</pass_all_parameters>
-      </parameters>
-      <parallel>N</parallel>
-      <xloc>64</xloc>
-      <yloc>416</yloc>
-      <attributes_hac/>
-    </action>
-    <action>
-      <name>p08_dim_sale_event</name>
-      <description/>
-      <type>PIPELINE</type>
-      <attributes/>
-      <filename>${PROJECT_HOME}/p08_dim_sale_event.hpl</filename>
-      <params_from_previous>N</params_from_previous>
-      <exec_per_row>N</exec_per_row>
-      <clear_rows>N</clear_rows>
-      <clear_files>N</clear_files>
-      <set_logfile>N</set_logfile>
-      <logfile/>
-      <logext/>
-      <add_date>N</add_date>
-      <add_time>N</add_time>
-      <loglevel>Basic</loglevel>
-      <set_append_logfile>N</set_append_logfile>
-      <wait_until_finished>Y</wait_until_finished>
-      <follow_abort_remote>N</follow_abort_remote>
-      <create_parent_folder>N</create_parent_folder>
-      <run_configuration>local</run_configuration>
-      <parameters>
-        <pass_all_parameters>Y</pass_all_parameters>
-      </parameters>
-      <parallel>N</parallel>
-      <xloc>288</xloc>
-      <yloc>416</yloc>
-      <attributes_hac/>
-    </action>
-    <action>
-      <name>p09_fact_price_daily</name>
-      <description/>
-      <type>PIPELINE</type>
-      <attributes/>
-      <filename>${PROJECT_HOME}/p09_fact_price_daily.hpl</filename>
-      <params_from_previous>N</params_from_previous>
-      <exec_per_row>N</exec_per_row>
-      <clear_rows>N</clear_rows>
-      <clear_files>N</clear_files>
-      <set_logfile>N</set_logfile>
-      <logfile/>
-      <logext/>
-      <add_date>N</add_date>
-      <add_time>N</add_time>
-      <loglevel>Basic</loglevel>
-      <set_append_logfile>N</set_append_logfile>
-      <wait_until_finished>Y</wait_until_finished>
-      <follow_abort_remote>N</follow_abort_remote>
-      <create_parent_folder>N</create_parent_folder>
-      <run_configuration>local</run_configuration>
-      <parameters>
-        <pass_all_parameters>Y</pass_all_parameters>
-      </parameters>
-      <parallel>N</parallel>
-      <xloc>512</xloc>
-      <yloc>416</yloc>
+      <xloc>544</xloc>
+      <yloc>304</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -361,8 +225,14 @@
       <description/>
       <type>SQL</type>
       <attributes/>
-      <sql>-- controls of this run (all rows share the same run_at); the next action fails if one is false
+      <sql>-- one row per control; all rows of a run share the same run_at. The next action fails if one is false.
 INSERT INTO dwh.etl_audit (check_name, value, expected, passed)
+SELECT 'staging: games', n, '&gt; 100000', n &gt; 100000
+FROM (SELECT count(*) AS n FROM stg.steam_games) t
+UNION ALL
+SELECT 'staging: price changes', n, '&gt; 100000', n &gt; 100000
+FROM (SELECT count(*) AS n FROM stg.itad_price_event) t
+UNION ALL
 SELECT 'fact rows', n, '&gt; 2000000', n &gt; 2000000
 FROM (SELECT count(*) AS n FROM dwh.fact_price_daily) t
 UNION ALL
@@ -384,8 +254,8 @@ FROM (SELECT count(*) AS n FROM (SELECT DISTINCT app_id FROM stg.itad_price_even
       <sendOneStatement>T</sendOneStatement>
       <connection>steam_dw</connection>
       <parallel>N</parallel>
-      <xloc>736</xloc>
-      <yloc>416</yloc>
+      <xloc>304</xloc>
+      <yloc>304</yloc>
       <attributes_hac/>
     </action>
     <action>
@@ -405,8 +275,8 @@ WHERE run_at = (SELECT max(run_at) FROM dwh.etl_audit) AND NOT passed</custom_sq
       <add_rows_result>N</add_rows_result>
       <clear_result_rows>Y</clear_result_rows>
       <parallel>N</parallel>
-      <xloc>960</xloc>
-      <yloc>416</yloc>
+      <xloc>64</xloc>
+      <yloc>304</yloc>
       <attributes_hac/>
     </action>
   </actions>
@@ -420,83 +290,48 @@ WHERE run_at = (SELECT max(run_at) FROM dwh.etl_audit) AND NOT passed</custom_sq
     </hop>
     <hop>
       <from>Create tables (01_ddl.sql)</from>
-      <to>p01_stg_games</to>
+      <to>p01_staging</to>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
     </hop>
     <hop>
-      <from>p01_stg_games</from>
-      <to>p02_stg_itad_events</to>
+      <from>p01_staging</from>
+      <to>p02_dim_date_engine_event</to>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
     </hop>
     <hop>
-      <from>p02_stg_itad_events</from>
-      <to>p03_stg_refs</to>
+      <from>p02_dim_date_engine_event</from>
+      <to>p03_dim_publisher</to>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
     </hop>
     <hop>
-      <from>p03_stg_refs</from>
-      <to>Staging row count OK?</to>
+      <from>p03_dim_publisher</from>
+      <to>p04_dim_game_genre</to>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
     </hop>
     <hop>
-      <from>Staging row count OK?</from>
-      <to>p04_dim_date</to>
+      <from>p04_dim_game_genre</from>
+      <to>p05_bridge_game_genre</to>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
     </hop>
     <hop>
-      <from>p04_dim_date</from>
-      <to>p05_dim_publisher</to>
+      <from>p05_bridge_game_genre</from>
+      <to>p06_fact_price_daily</to>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
     </hop>
     <hop>
-      <from>p05_dim_publisher</from>
-      <to>p06_dim_engine</to>
-      <enabled>Y</enabled>
-      <evaluation>Y</evaluation>
-      <unconditional>N</unconditional>
-    </hop>
-    <hop>
-      <from>p06_dim_engine</from>
-      <to>p07_dim_game_genre</to>
-      <enabled>Y</enabled>
-      <evaluation>Y</evaluation>
-      <unconditional>N</unconditional>
-    </hop>
-    <hop>
-      <from>p07_dim_game_genre</from>
-      <to>p07b_bridge_game_genre</to>
-      <enabled>Y</enabled>
-      <evaluation>Y</evaluation>
-      <unconditional>N</unconditional>
-    </hop>
-    <hop>
-      <from>p07b_bridge_game_genre</from>
-      <to>p08_dim_sale_event</to>
-      <enabled>Y</enabled>
-      <evaluation>Y</evaluation>
-      <unconditional>N</unconditional>
-    </hop>
-    <hop>
-      <from>p08_dim_sale_event</from>
-      <to>p09_fact_price_daily</to>
-      <enabled>Y</enabled>
-      <evaluation>Y</evaluation>
-      <unconditional>N</unconditional>
-    </hop>
-    <hop>
-      <from>p09_fact_price_daily</from>
+      <from>p06_fact_price_daily</from>
       <to>Write controls (etl_audit)</to>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
@@ -512,10 +347,10 @@ WHERE run_at = (SELECT max(run_at) FROM dwh.etl_audit) AND NOT passed</custom_sq
   </hops>
   <notepads>
     <notepad>
-      <note>Order: create tables -> staging (p01-p03) + row-count check -> dimensions (p04-p08) -> fact (p09) -> controls.
-If any step fails, the workflow stops there (no further step runs). Re-runnable: staging and fact are truncated, dimensions use Insert/Update.</note>
+      <note>Create tables -> staging (p01) -> dimensions (p02-p05) -> fact (p06) -> controls written to dwh.etl_audit -> fail if one is false.
+If a step fails, the workflow stops there. Re-runnable: staging, bridge and fact are emptied and reloaded; dimensions use Insert/Update.</note>
       <xloc>64</xloc>
-      <yloc>24</yloc>
+      <yloc>32</yloc>
       <width>900</width>
       <heigth>50</heigth>
       <fontname>Segoe UI</fontname>

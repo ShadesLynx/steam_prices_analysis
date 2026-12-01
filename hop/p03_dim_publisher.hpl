@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <pipeline>
   <info>
-    <name>p05_dim_publisher</name>
+    <name>p03_dim_publisher</name>
     <name_sync_with_filename>Y</name_sync_with_filename>
     <description>dwh.dim_publisher with the Indie / AA / AAA segment</description>
     <extended_description/>
@@ -19,7 +19,7 @@
   </info>
   <notepads>
     <notepad>
-      <note>DIMENSION PUBLISHER - the segment is a PROXY (Number range on the estimated gross), corrected by the hand-made override list. Insert/Update on the natural key publisher_name (SCD type 1).</note>
+      <note>DIMENSION PUBLISHER - the segment is a PROXY: Number range on the estimated gross (&lt; $10M Indie, &lt; $500M AA, else AAA), then the hand-made override list wins. Insert/Update on publisher_name.</note>
       <xloc>80</xloc>
       <yloc>16</yloc>
       <width>900</width>
@@ -69,9 +69,9 @@
     </partitioning>
     <connection>steam_dw</connection>
     <sql>-- estimated gross per publisher = sum over its whole catalogue of (owners midpoint x price)
-SELECT g.primary_publisher                                          AS publisher_name,
-       sum((g.owners_min + g.owners_max) / 2.0 * g.price_usd)::float8 AS est_gross_usd,
-       max(o.segment)                                               AS segment_override
+SELECT g.primary_publisher                                             AS publisher_name,
+       sum((g.owners_min + g.owners_max) / 2.0 * g.price_usd)::float8  AS est_gross_usd,
+       max(o.segment)                                                  AS segment_override
 FROM stg.steam_games g
 LEFT JOIN stg.ref_publisher_segment o ON o.publisher_name = g.primary_publisher
 WHERE g.primary_publisher &lt;&gt; '(Unknown)'
@@ -84,7 +84,7 @@ GROUP BY g.primary_publisher</sql>
     <attributes/>
     <GUI>
       <xloc>80</xloc>
-      <yloc>160</yloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -120,8 +120,8 @@ GROUP BY g.primary_publisher</sql>
     </rules>
     <attributes/>
     <GUI>
-      <xloc>280</xloc>
-      <yloc>160</yloc>
+      <xloc>288</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -153,8 +153,8 @@ GROUP BY g.primary_publisher</sql>
     </formula>
     <attributes/>
     <GUI>
-      <xloc>480</xloc>
-      <yloc>160</yloc>
+      <xloc>496</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -203,8 +203,8 @@ GROUP BY g.primary_publisher</sql>
     </lookup>
     <attributes/>
     <GUI>
-      <xloc>680</xloc>
-      <yloc>160</yloc>
+      <xloc>704</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform_error_handling>

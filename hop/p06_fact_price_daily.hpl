@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <pipeline>
   <info>
-    <name>p09_fact_price_daily</name>
+    <name>p06_fact_price_daily</name>
     <name_sync_with_filename>Y</name_sync_with_filename>
     <description>dwh.fact_price_daily</description>
     <extended_description/>
@@ -19,7 +19,7 @@
   </info>
   <notepads>
     <notepad>
-      <note>FACT - grain: 1 game x 1 UTC day, Steam US, price at end of day. Like the TP fact: Database lookups replace natural keys by surrogate keys (default 0 = Unknown), a Java expression computes the measures, the table is truncated then reloaded (re-runnable, the PK (game_key, date_key) forbids duplicates).</note>
+      <note>FACT - grain: 1 game x 1 UTC day, Steam US, price at end of day. Like the TP fact: Database lookups replace natural keys by surrogate keys (default 0 = Unknown / No event), a Java expression computes the measures, the table is emptied then reloaded (re-runnable; the PK (game_key, date_key) forbids duplicates).</note>
       <xloc>80</xloc>
       <yloc>16</yloc>
       <width>900</width>
@@ -100,26 +100,26 @@ spans AS (              -- a price is valid until the next change
   FROM day_end d WINDOW w AS (PARTITION BY app_id ORDER BY change_date)
 ),
 calendar AS (           -- sale event of each day (end_date exclusive; overlap -&gt; shortest event)
-  SELECT DISTINCT ON (c.day) c.day::date AS day, r.event_name, r.start_date
+  SELECT DISTINCT ON (r.start_date + c.n) r.start_date + c.n AS day, r.event_name, r.start_date
   FROM stg.ref_sale_event r
-  CROSS JOIN LATERAL generate_series(r.start_date, r.end_date - 1, INTERVAL '1 day') AS c(day)
-  ORDER BY c.day, r.end_date - r.start_date
+  CROSS JOIN LATERAL generate_series(0, r.end_date - r.start_date - 1) AS c(n)   -- day offsets (dates, no time zone)
+  ORDER BY r.start_date + c.n, r.end_date - r.start_date
 )
 SELECT s.app_id,
-       to_char(g.day, 'YYYYMMDD')::int           AS date_key,
+       to_char(s.change_date + g.n, 'YYYYMMDD')::int AS date_key,
        s.price_amount_int                        AS final_cents,
        s.regular_amount_int                      AS regular_cents,
-       CASE WHEN g.day::date = s.change_date
+       CASE WHEN g.n = 0
              AND (s.prev_price IS NULL OR s.prev_price &lt;&gt; s.price_amount_int
                   OR s.prev_regular &lt;&gt; s.regular_amount_int) THEN 1 ELSE 0 END AS is_price_change,
-       g.day::date - gm.release_date             AS days_since_release,
+       s.change_date + g.n - gm.release_date     AS days_since_release,
        cal.event_name                            AS sale_event_name,
        cal.start_date                            AS sale_event_start
 FROM spans s
-CROSS JOIN LATERAL generate_series(s.change_date, COALESCE(s.next_change - 1, DATE '${FACT_END_DATE}'),
-                                   INTERVAL '1 day') AS g(day)
+-- one row per day: offsets 0 .. (last valid day - change day), pure DATE arithmetic (no time zone)
+CROSS JOIN LATERAL generate_series(0, COALESCE(s.next_change - 1, DATE '${FACT_END_DATE}') - s.change_date) AS g(n)
 LEFT JOIN stg.steam_games gm ON gm.app_id = s.app_id
-LEFT JOIN calendar cal       ON cal.day = g.day::date
+LEFT JOIN calendar cal       ON cal.day = s.change_date + g.n
 WHERE s.change_date &lt;= DATE '${FACT_END_DATE}'</sql>
     <limit>0</limit>
     <lookup/>
@@ -128,7 +128,7 @@ WHERE s.change_date &lt;= DATE '${FACT_END_DATE}'</sql>
     <attributes/>
     <GUI>
       <xloc>80</xloc>
-      <yloc>160</yloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -179,8 +179,8 @@ WHERE s.change_date &lt;= DATE '${FACT_END_DATE}'</sql>
     </lookup>
     <attributes/>
     <GUI>
-      <xloc>280</xloc>
-      <yloc>160</yloc>
+      <xloc>288</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -219,8 +219,8 @@ WHERE s.change_date &lt;= DATE '${FACT_END_DATE}'</sql>
     </lookup>
     <attributes/>
     <GUI>
-      <xloc>480</xloc>
-      <yloc>160</yloc>
+      <xloc>496</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -259,8 +259,8 @@ WHERE s.change_date &lt;= DATE '${FACT_END_DATE}'</sql>
     </lookup>
     <attributes/>
     <GUI>
-      <xloc>680</xloc>
-      <yloc>160</yloc>
+      <xloc>704</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -305,8 +305,8 @@ WHERE s.change_date &lt;= DATE '${FACT_END_DATE}'</sql>
     </lookup>
     <attributes/>
     <GUI>
-      <xloc>880</xloc>
-      <yloc>160</yloc>
+      <xloc>912</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -362,8 +362,8 @@ WHERE s.change_date &lt;= DATE '${FACT_END_DATE}'</sql>
     </formula>
     <attributes/>
     <GUI>
-      <xloc>1080</xloc>
-      <yloc>160</yloc>
+      <xloc>1120</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform>
@@ -447,8 +447,8 @@ WHERE s.change_date &lt;= DATE '${FACT_END_DATE}'</sql>
     <use_batch>Y</use_batch>
     <attributes/>
     <GUI>
-      <xloc>1280</xloc>
-      <yloc>160</yloc>
+      <xloc>1328</xloc>
+      <yloc>144</yloc>
     </GUI>
   </transform>
   <transform_error_handling>
